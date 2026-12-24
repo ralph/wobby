@@ -29,8 +29,6 @@ final class SealNode: SKNode {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Created in code") }
 
-    var bodySize: CGSize { body.size }
-
     func wear(_ outfit: Set<Accessory>) {
         accessories.forEach { $0.node.removeFromParent() }
         accessories = outfit.map { accessory in

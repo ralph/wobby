@@ -18,7 +18,8 @@ public struct Collectible: Equatable, Sendable {
     public let position: Vec2
 }
 
-public enum HazardKind: Equatable, Sendable, CaseIterable {
+/// Raw values of kinds double as the names of their pictures.
+public enum HazardKind: String, Sendable {
     case plasticBag, sixPackRing, bottle, crispPacket
     case hook, net, shark, propeller
 
@@ -68,12 +69,12 @@ public enum BoatKind: Equatable, Sendable { case motorboat, whaler }
 
 /// A ship on the surface. Only its propeller, a separate hazard, can hurt.
 public struct Boat: Equatable, Sendable {
-    public let kind: BoatKind
     public let x: Double
+    /// Its number if it is a whaler, nil for a harmless motorboat.
     public let whaler: Int?
 }
 
-public enum SolidKind: Equatable, Sendable { case floe, rock, stones }
+public enum SolidKind: String, Sendable { case floe, rock, stones }
 
 /// Something the seal bumps into without being hurt.
 public struct Solid: Equatable, Sendable {
@@ -87,7 +88,7 @@ public struct Current: Equatable, Sendable {
     public let push: Vec2
 }
 
-public enum FriendKind: Equatable, Sendable, CaseIterable { case robbie, tilda, karlo, walfried }
+public enum FriendKind: String, Sendable { case robbie, tilda, karlo, walfried }
 
 public struct Friend: Equatable, Sendable {
     public let kind: FriendKind
@@ -100,6 +101,7 @@ public struct Friend: Equatable, Sendable {
 public struct Zone: Equatable, Sendable {
     public let name: String
     public let startX: Double
+    public var isKelpForest = false
 }
 
 public struct Level: Sendable {
@@ -126,6 +128,8 @@ public struct Level: Sendable {
     }
 
     public var whalerCount: Int { boats.count { $0.whaler != nil } }
+
+    public func zone(at x: Double) -> Int? { zones.lastIndex { $0.startX <= x } }
 }
 
 // MARK: - Building blocks for level designers
@@ -182,7 +186,7 @@ extension Level {
 
     public mutating func addBoat(_ kind: BoatKind, _ x: Double) {
         let whaler = kind == .whaler ? whalerCount : nil
-        boats.append(Boat(kind: kind, x: x, whaler: whaler))
+        boats.append(Boat(x: x, whaler: whaler))
         let stern = kind == .whaler ? Vec2(x + 235, Level.surfaceY - 105) : Vec2(x + 135, Level.surfaceY - 70)
         hazards.append(Hazard(
             kind: .propeller, origin: stern, shape: .circle(radius: 40), motion: .still, whaler: whaler

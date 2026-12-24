@@ -15,6 +15,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
-        (window?.rootViewController as? GameViewController)?.pauseGame()
+        (window?.rootViewController as? GameViewController)?.appWillResignActive()
     }
 }

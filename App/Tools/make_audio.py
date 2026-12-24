@@ -82,11 +82,11 @@ def noise(seconds, decay, smoothing, seed=1):
     return result
 
 
-def melody(notes, step, gain=0.6, instrument=marimba):
+def melody(notes, step, gain=0.6):
     track = silence(step * len(notes) + 0.9)
     for index, name in enumerate(notes):
         if name:
-            mix(track, instrument(note(name)), index * step, gain)
+            mix(track, marimba(note(name)), index * step, gain)
     return track
 
 

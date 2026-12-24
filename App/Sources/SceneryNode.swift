@@ -7,6 +7,7 @@ final class SceneryNode: SKNode {
     /// Layers that follow the camera partly, which creates depth.
     private var parallax: [(node: SKNode, factor: CGFloat, tileWidth: CGFloat)] = []
     private let backdrop = SKNode()
+    private let nearby = NearbyNodes()
 
     private static let plants = ["kelp", "seaweed", "coralPink", "coralTube", "coralBrain", "coralFan"]
 
@@ -14,6 +15,7 @@ final class SceneryNode: SKNode {
         self.level = level
         super.init()
         addChild(backdrop)
+        addChild(nearby)
         addBackdrop()
         addDistantWater()
         addClouds()
@@ -30,6 +32,7 @@ final class SceneryNode: SKNode {
     /// Moves the layers. Repeating layers jump by whole tiles so they never end.
     func follow(cameraX: CGFloat) {
         backdrop.position.x = cameraX
+        nearby.follow(cameraX: cameraX)
         for layer in parallax {
             let shift = cameraX * layer.factor
             let tilesPassed = ((cameraX - shift) / layer.tileWidth).rounded(.down)
@@ -105,7 +108,7 @@ final class SceneryNode: SKNode {
         var x = 120.0
         while x < level.length {
             let name = Self.plants[Int.random(in: 0..<Self.plants.count, using: &random)]
-            let isKelpForest = (2_300..<4_800).contains(x)
+            let isKelpForest = level.zone(at: x).map { level.zones[$0].isKelpForest } ?? false
             let art = isKelpForest && Bool.random(using: &random) ? "kelp" : name
             let height = Double.random(in: art == "kelp" ? 200...360 : 90...170, using: &random)
             let plant = SKSpriteNode(art: art, height: height)
@@ -119,7 +122,7 @@ final class SceneryNode: SKNode {
                     .wobble(by: 0.05, duration: Double.random(in: 1.8...2.8, using: &random)),
                 ]))
             }
-            addChild(plant)
+            nearby.add(plant)
             x += Double.random(in: isKelpForest ? 90...200 : 170...380, using: &random)
         }
     }
@@ -184,7 +187,7 @@ final class SceneryNode: SKNode {
             streaks.position = CGPoint(current.box.center)
             streaks.zPosition = Layer.things - 1
             streaks.advanceSimulationTime(2.4)
-            addChild(streaks)
+            nearby.add(streaks)
             for index in 0..<Int(current.box.half.x * 2 / 420) {
                 let ring = SKSpriteNode(art: "lifeRing", height: 210)
                 ring.xScale *= 0.42
@@ -195,7 +198,7 @@ final class SceneryNode: SKNode {
                 )
                 ring.zPosition = Layer.things - 2
                 ring.run(.bob(by: 16, duration: 1.2))
-                addChild(ring)
+                nearby.add(ring)
             }
         }
     }

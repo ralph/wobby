@@ -3,25 +3,24 @@ import WobbyCore
 
 /// Shows everything in the level the seal can touch or meet, and keeps it in step with the world.
 final class LevelObjects: SKNode {
-    private let level: Level
+    private let nearby = NearbyNodes()
     private var collectibles: [Int: SKNode] = [:]
     private var hazards: [(hazard: Hazard, node: SKNode)] = []
     private var boats: [(boat: Boat, node: SKNode)] = []
     private var friends: [(friend: Friend, node: SKNode)] = []
-    private var chasedWhalers: Set<Int> = []
     private var speech: (friend: Int, bubble: SpeechBubble)?
     private var silenced: Set<Int> = []
 
     init(level: Level) {
-        self.level = level
         super.init()
+        addChild(nearby)
         for (index, item) in level.collectibles.enumerated() {
             let node = Self.node(for: item.kind)
             node.position = CGPoint(item.position)
             node.zPosition = Layer.things + 2
             node.run(.sequence([.wait(forDuration: Double(index % 7) * 0.13), .bob(by: 9, duration: 0.8)]))
             collectibles[index] = node
-            addChild(node)
+            nearby.add(node)
         }
         for hazard in level.hazards {
             let node = Self.node(for: hazard)
@@ -51,8 +50,7 @@ final class LevelObjects: SKNode {
         case .gift: return glowing(SKSpriteNode(art: "gift", height: 96))
         case .shield: return SKSpriteNode(texture: .bubble, size: CGSize(width: 90, height: 90))
         case .accessory(let accessory):
-            let size = SKTexture.art(accessory.iconName).size()
-            return glowing(SKSpriteNode(art: accessory.iconName, height: 90 * size.height / max(size.width, size.height)))
+            return glowing(SKSpriteNode(art: accessory.iconName, height: 90, width: 90))
         }
     }
 
@@ -79,10 +77,7 @@ final class LevelObjects: SKNode {
     private static func node(for hazard: Hazard) -> SKNode {
         switch hazard.kind {
         case .plasticBag, .sixPackRing, .bottle, .crispPacket:
-            let names: [HazardKind: String] = [
-                .plasticBag: "plasticBag", .sixPackRing: "sixPackRing", .bottle: "bottle", .crispPacket: "crispPacket",
-            ]
-            let sprite = SKSpriteNode(art: names[hazard.kind] ?? "plasticBag", height: 104)
+            let sprite = SKSpriteNode(art: hazard.kind.rawValue, height: 104)
             sprite.run(.wobble(by: 0.25, duration: 1.7))
             return sprite
         case .shark:
@@ -123,7 +118,7 @@ final class LevelObjects: SKNode {
     }
 
     private func addBoat(_ boat: Boat) {
-        let isWhaler = boat.kind == .whaler
+        let isWhaler = boat.whaler != nil
         let node = SKNode()
         let hull = SKSpriteNode(art: isWhaler ? "whaler" : "motorboat", width: isWhaler ? 560 : 300)
         hull.run(.wobble(by: 0.015, duration: 1.5))
@@ -135,8 +130,7 @@ final class LevelObjects: SKNode {
     }
 
     private func addSolid(_ solid: Solid) {
-        let names: [SolidKind: String] = [.floe: "floe", .rock: "rock", .stones: "stones"]
-        let sprite = SKSpriteNode(texture: .art(names[solid.kind] ?? "rock"))
+        let sprite = SKSpriteNode(texture: .art(solid.kind.rawValue))
         let half = solid.box.half
         sprite.size = CGSize(width: half.x * 2 + 40, height: half.y * 2 + 24)
         sprite.position = CGPoint(solid.box.center)
@@ -145,14 +139,14 @@ final class LevelObjects: SKNode {
     }
 
     private func addFriend(_ friend: Friend) {
-        let (name, height): (String, CGFloat) = switch friend.kind {
-        case .robbie: ("robbie", 210)
-        case .tilda: ("tilda", 190)
-        case .karlo: ("karlo", 170)
-        case .walfried: ("walfried", 330)
+        let height: CGFloat = switch friend.kind {
+        case .robbie: 210
+        case .tilda: 190
+        case .karlo: 170
+        case .walfried: 330
         }
         let node = SKNode()
-        let sprite = SKSpriteNode(art: name, height: height)
+        let sprite = SKSpriteNode(art: friend.kind.rawValue, height: height)
         sprite.run(friend.kind == .robbie || friend.kind == .karlo ? .wobble(by: 0.05, duration: 0.6) : .bob(by: 16, duration: 1.7))
         node.addChild(sprite)
         if friend.kind == .robbie {
@@ -182,19 +176,20 @@ final class LevelObjects: SKNode {
                 .group([.scale(by: 1.7, duration: 0.18), .fadeOut(withDuration: 0.18)]), .removeFromParent(),
             ]))
         }
-        for whaler in world.chasedWhalers.subtracting(chasedWhalers) { chaseAway(whaler) }
-        chasedWhalers = world.chasedWhalers
         updateSpeech(world)
     }
 
-    private func chaseAway(_ whaler: Int) {
+    func follow(cameraX: CGFloat) { nearby.follow(cameraX: cameraX) }
+
+    /// The ship flees, takes its net and propeller along, and whoever hid from it comes out.
+    func chaseAway(_ whaler: Int) {
         for (boat, node) in boats where boat.whaler == whaler {
             let flee = SKAction.moveBy(x: -2200, y: 0, duration: 4)
             flee.timingMode = .easeIn
             node.run(.sequence([.moveBy(x: 0, y: 30, duration: 0.12), .moveBy(x: 0, y: -30, duration: 0.12), flee, .removeFromParent()]))
         }
         for (hazard, node) in hazards where hazard.whaler == whaler {
-            node.run(.sequence([.fadeOut(withDuration: 0.5), .hide()]))
+            node.run(.sequence([.fadeOut(withDuration: 0.5), .removeFromParent()]))
         }
         for (friend, node) in friends where friend.appearsAfterWhaler == whaler {
             node.position.y -= 160
@@ -205,17 +200,17 @@ final class LevelObjects: SKNode {
     }
 
     private func updateSpeech(_ world: GameWorld) {
-        let seal = world.position
-        let nearest = level.friends.indices
-            .filter { world.isPresent(level.friends[$0]) && abs(level.friends[$0].position.x - seal.x) < 430 }
-            .min { abs(level.friends[$0].position.x - seal.x) < abs(level.friends[$1].position.x - seal.x) }
+        func distance(_ index: Int) -> Double { abs(friends[index].friend.position.x - world.position.x) }
+        let nearest = friends.indices
+            .filter { world.isPresent(friends[$0].friend) && distance($0) < 430 }
+            .min { distance($0) < distance($1) }
         guard nearest != speech?.friend else { return }
         speech?.bubble.close()
         speech = nil
         guard let nearest else { return }
-        let friend = level.friends[nearest]
+        let (friend, node) = friends[nearest]
         let bubble = SpeechBubble(friend.line)
-        let height = friends[nearest].node.calculateAccumulatedFrame().height
+        let height = node.calculateAccumulatedFrame().height
         bubble.position = CGPoint(x: friend.position.x, y: friend.position.y + height / 2 + 30)
         bubble.zPosition = Layer.speech
         addChild(bubble)

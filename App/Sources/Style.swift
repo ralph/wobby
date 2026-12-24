@@ -37,10 +37,17 @@ extension CGPoint {
 
 extension SKTexture {
     private static var cache: [String: SKTexture] = [:]
+    private static let sprites = SKTextureAtlas(named: "Sprites")
+    private static let spriteNames = Set(sprites.textureNames)
+
+    /// Loads all sprites in the background, so that starting a level does not stutter.
+    static func preloadSprites() {
+        sprites.preload { @Sendable in }
+    }
 
     static func art(_ name: String) -> SKTexture {
         if let texture = cache[name] { return texture }
-        let texture = SKTexture(imageNamed: name)
+        let texture = spriteNames.contains(name) ? sprites.textureNamed(name) : SKTexture(imageNamed: name)
         cache[name] = texture
         return texture
     }
@@ -87,44 +94,66 @@ extension SKTexture {
 }
 
 extension SKSpriteNode {
-    /// A sprite scaled to the given height, or to the given width.
-    convenience init(art name: String, height: CGFloat? = nil, width: CGFloat? = nil) {
+    /// A sprite with the given height or width. With both, it fits inside that box.
+    convenience init(art name: String, height: CGFloat = .infinity, width: CGFloat = .infinity) {
         let texture = SKTexture.art(name)
         self.init(texture: texture)
         let natural = texture.size()
-        if let height { setScale(height / natural.height) } else if let width { setScale(width / natural.width) }
+        setScale(min(height / natural.height, width / natural.width))
+    }
+
+    /// Turns the picture into a pale shadow of itself, for things not earned yet.
+    var isSilhouette: Bool {
+        get { colorBlendFactor == 1 }
+        set {
+            color = Palette.ink
+            colorBlendFactor = newValue ? 1 : 0
+            alpha = newValue ? 0.3 : 1
+        }
     }
 }
 
-extension SKLabelNode {
-    /// Rounded, friendly text with an outline that stays readable on any background.
-    convenience init(
-        friendly text: String, size: CGFloat, color: UIColor = .white, outline: UIColor? = Palette.ink,
+/// Rounded, friendly text with an outline that stays readable on any background.
+final class FriendlyLabel: SKLabelNode {
+    private let attributes: [NSAttributedString.Key: Any]
+
+    var string: String {
+        didSet { if string != oldValue { show() } }
+    }
+
+    init(
+        _ string: String, size: CGFloat, color: UIColor = .white, outline: UIColor? = Palette.ink,
         maxWidth: CGFloat? = nil
     ) {
-        self.init()
-        setFriendly(text, size: size, color: color, outline: outline)
+        let base = UIFont.systemFont(ofSize: size, weight: outline == nil ? .bold : .black)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        var attributes: [NSAttributedString.Key: Any] = [
+            .font: base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? base,
+            .foregroundColor: color,
+            .paragraphStyle: paragraph,
+        ]
+        if let outline {
+            attributes[.strokeColor] = outline
+            attributes[.strokeWidth] = -5
+        }
+        self.attributes = attributes
+        self.string = string
+        super.init()
         horizontalAlignmentMode = .center
         verticalAlignmentMode = .center
         if let maxWidth {
             numberOfLines = 0
             preferredMaxLayoutWidth = maxWidth
         }
+        show()
     }
 
-    func setFriendly(_ text: String, size: CGFloat, color: UIColor = .white, outline: UIColor? = Palette.ink) {
-        let base = UIFont.systemFont(ofSize: size, weight: outline == nil ? .bold : .black)
-        let font = base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? base
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .center
-        var attributes: [NSAttributedString.Key: Any] = [
-            .font: font, .foregroundColor: color, .paragraphStyle: paragraph,
-        ]
-        if let outline {
-            attributes[.strokeColor] = outline
-            attributes[.strokeWidth] = -5
-        }
-        attributedText = NSAttributedString(string: text, attributes: attributes)
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Created in code") }
+
+    private func show() {
+        attributedText = NSAttributedString(string: string, attributes: attributes)
     }
 }
 
@@ -144,9 +173,34 @@ extension SKAction {
     }
 }
 
+/// Holds things that never leave their place, and keeps only those near the camera in the scene.
+/// Whatever is far away neither moves nor sparkles, which saves work on older devices.
+final class NearbyNodes: SKNode {
+    private var chunks: [Int: SKNode] = [:]
+    private static let chunkWidth = 1500.0
+    /// Far enough for half a screen plus half of the widest thing, the current.
+    private static let reach = 2400.0
+
+    func add(_ node: SKNode) {
+        let index = Int(node.position.x / Self.chunkWidth)
+        let chunk = chunks[index] ?? SKNode()
+        chunks[index] = chunk
+        chunk.addChild(node)
+    }
+
+    func follow(cameraX: CGFloat) {
+        for (index, chunk) in chunks {
+            let start = Double(index) * Self.chunkWidth
+            let isNear = cameraX > start - Self.reach && cameraX < start + Self.chunkWidth + Self.reach
+            if isNear, chunk.parent == nil { addChild(chunk) }
+            if !isNear, chunk.parent != nil { chunk.removeFromParent() }
+        }
+    }
+}
+
 extension SKEmitterNode {
     /// A one-time burst that removes itself.
-    static func burst(_ texture: SKTexture, count: Int, color: UIColor? = nil, speed: CGFloat = 220) -> SKEmitterNode {
+    static func burst(_ texture: SKTexture, count: Int, color: UIColor? = nil) -> SKEmitterNode {
         let emitter = SKEmitterNode()
         emitter.particleTexture = texture
         emitter.numParticlesToEmit = count
@@ -154,8 +208,8 @@ extension SKEmitterNode {
         emitter.particleLifetime = 0.7
         emitter.particleLifetimeRange = 0.4
         emitter.emissionAngleRange = .pi * 2
-        emitter.particleSpeed = speed
-        emitter.particleSpeedRange = speed * 0.7
+        emitter.particleSpeed = 220
+        emitter.particleSpeedRange = 150
         emitter.particleScale = 0.7
         emitter.particleScaleRange = 0.5
         emitter.particleScaleSpeed = -0.6

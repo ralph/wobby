@@ -23,7 +23,7 @@ targetTemplates:
     dependencies:
       - package: WobbyCore
     info:
-      properties: &info
+      properties:
         CFBundleDisplayName: Wobby
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -47,7 +47,6 @@ targets:
     info:
       path: App/Generated/Info-iOS.plist
       properties:
-        <<: *info
         UIStatusBarHidden: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown]
@@ -59,8 +58,6 @@ targets:
     platform: tvOS
     info:
       path: App/Generated/Info-tvOS.plist
-      properties:
-        <<: *info
     settings:
       TARGETED_DEVICE_FAMILY: "3"
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIconTV

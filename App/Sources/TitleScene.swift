@@ -4,10 +4,9 @@ import WobbyCore
 final class TitleScene: GameScene {
     private let background = SKSpriteNode(art: "title")
     private let logo = SKNode()
-    private let subtitle = SKLabelNode(friendly: "und das Fest auf der Eisinsel", size: 34, color: Palette.cream)
-    private let bestScore = SKLabelNode(friendly: "", size: 26, color: Palette.cream)
+    private let subtitle = FriendlyLabel("und das Fest auf der Eisinsel", size: 34, color: Palette.cream)
+    private let bestScore = FriendlyLabel("", size: 26, color: Palette.cream)
     private let bubbles = SKEmitterNode.bubbles(rate: 5, speed: 130)
-    private let menu = Menu()
 
     private lazy var playButton: MenuButton = MenuButton("Losschwimmen!", color: Palette.pink) { [unowned self] in
         game.present(LevelScene(game: game))
@@ -28,7 +27,10 @@ final class TitleScene: GameScene {
     private var sealTitle: String { "Du bist: " + game.progress.seal.displayName }
     private var soundTitle: String { game.progress.isSoundOn ? "Ton: an" : "Ton: aus" }
 
+    override var menuButtonLeavesApp: Bool { true }
+
     override func didMove(to view: SKView) {
+        SKTexture.preloadSprites()
         background.zPosition = Layer.sky
         addChild(background)
         bubbles.zPosition = Layer.distance
@@ -36,7 +38,7 @@ final class TitleScene: GameScene {
         buildLogo()
         addChild(subtitle)
         if game.progress.bestScore > 0 {
-            bestScore.setFriendly("Rekord: \(game.progress.bestScore)", size: 26, color: Palette.cream)
+            bestScore.string = "Rekord: \(game.progress.bestScore)"
         }
         addChild(bestScore)
         let buttons = [playButton, sealButton, wardrobeButton, soundButton]
@@ -49,7 +51,7 @@ final class TitleScene: GameScene {
         let colors = [Palette.sun, Palette.pink, .white, Palette.sun, Palette.pink]
         var x: CGFloat = 0
         for (index, letter) in "Wobby".enumerated() {
-            let label = SKLabelNode(friendly: String(letter), size: 170, color: colors[index])
+            let label = FriendlyLabel(String(letter), size: 170, color: colors[index])
             label.position.x = x + label.frame.width / 2
             x += label.frame.width - 4
             label.run(.sequence([
@@ -63,12 +65,12 @@ final class TitleScene: GameScene {
     }
 
     override func layout() {
-        let art = SKTexture.art("title").size()
-        let scale = max(size.width / art.width, size.height / art.height)
-        background.setScale(scale)
+        let art = SKTexture.art("title")
+        let width = art.size().width * coveringScale(for: art)
+        background.setScale(coveringScale(for: art))
         // The seals sit right of the middle: on narrow screens the picture slides so that both stay visible.
-        let spare = (art.width * scale - size.width) / 2
-        background.position.x = -min(art.width * scale * 0.12, spare)
+        let spare = (width - size.width) / 2
+        background.position.x = -min(width * 0.12, spare)
         let left = safeFrame.minX + 230
         let top = safeFrame.maxY
         logo.position = CGPoint(x: safeFrame.minX + 330, y: top - 110)
@@ -84,9 +86,5 @@ final class TitleScene: GameScene {
 
     override func update(deltaTime: TimeInterval, input: InputReader.Frame) {
         menu.handle(input)
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        touches.first.map { menu.touch(at: $0.location(in: self), in: self) }
     }
 }

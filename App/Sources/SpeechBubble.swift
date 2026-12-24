@@ -1,11 +1,9 @@
 import SpriteKit
 
 final class SpeechBubble: SKNode {
-    let size: CGSize
-
     init(_ text: String) {
-        let label = SKLabelNode(friendly: text, size: 27, color: Palette.ink, outline: nil, maxWidth: 380)
-        size = CGSize(width: label.frame.width + 56, height: label.frame.height + 44)
+        let label = FriendlyLabel(text, size: 27, color: Palette.ink, outline: nil, maxWidth: 380)
+        let size = CGSize(width: label.frame.width + 56, height: label.frame.height + 44)
         super.init()
         let box = CGRect(x: -size.width / 2, y: 0, width: size.width, height: size.height)
         let path = CGMutablePath()

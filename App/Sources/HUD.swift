@@ -8,11 +8,19 @@ final class HUD: SKNode {
     private let lives = HUD.counter()
     private let fish = HUD.counter()
     private let shells = HUD.counter()
-    private let score = HUD.counter()
+    private let score = FriendlyLabel("0", size: 46, color: Palette.sun)
     private let left = SKNode()
     private let right = SKNode()
     private let announcements = SKNode()
     let pauseButton = SKShapeNode(circleOfRadius: 34)
+
+    /// The pause button is only useful to those who touch the screen.
+    var showsPauseButton = true {
+        didSet {
+            pauseButton.isHidden = !showsPauseButton
+            score.position.x = showsPauseButton ? -88 : -30
+        }
+    }
 
     init(seal: SealCharacter) {
         livesIcon = SKSpriteNode(art: seal.rawValue + "_face", height: 52)
@@ -52,19 +60,14 @@ final class HUD: SKNode {
             pauseButton.addChild(bar)
         }
         right.addChild(pauseButton)
-        #if os(tvOS)
-        // Nothing to tap on a television: the controller or remote pauses the game.
-        pauseButton.isHidden = true
-        score.position.x = -30
-        #endif
         [left, right, announcements].forEach(addChild)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Created in code") }
 
-    private static func counter() -> SKLabelNode {
-        let label = SKLabelNode(friendly: "0", size: 38)
+    private static func counter() -> FriendlyLabel {
+        let label = FriendlyLabel("0", size: 34)
         label.horizontalAlignmentMode = .left
         return label
     }
@@ -75,29 +78,19 @@ final class HUD: SKNode {
         announcements.position = CGPoint(x: 0, y: frame.maxY - 190)
     }
 
-    private var shown: [Int] = []
-
     func show(_ world: GameWorld) {
-        let values = [world.hearts, world.lives, world.fish, world.shells, world.score]
-        guard values != shown else { return }
-        shown = values
-        for (index, heart) in hearts.enumerated() {
-            let isFull = index < world.hearts
-            heart.colorBlendFactor = isFull ? 0 : 1
-            heart.color = Palette.ink
-            heart.alpha = isFull ? 1 : 0.35
-        }
-        lives.setFriendly("× \(world.lives)", size: 34)
-        fish.setFriendly("\(world.fish)", size: 34)
-        shells.setFriendly("\(world.shells)", size: 34)
-        score.setFriendly("\(world.score)", size: 46, color: Palette.sun)
+        for (index, heart) in hearts.enumerated() { heart.isSilhouette = index >= world.hearts }
+        lives.string = "× \(world.lives)"
+        fish.string = "\(world.fish)"
+        shells.string = "\(world.shells)"
+        score.string = "\(world.score)"
     }
 
     /// Shows a line in the upper middle. A new one replaces the old one.
     func announce(_ text: String, color: UIColor = .white, size: CGFloat = 56, picture: String? = nil) {
         announcements.removeAllChildren()
         let node = SKNode()
-        node.addChild(SKLabelNode(friendly: text, size: size, color: color, maxWidth: 900))
+        node.addChild(FriendlyLabel(text, size: size, color: color, maxWidth: 900))
         if let picture {
             let image = SKSpriteNode(art: picture, height: 110)
             image.position.y = -100

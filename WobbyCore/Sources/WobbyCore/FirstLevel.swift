@@ -28,7 +28,7 @@ extension Level {
     }
 
     private mutating func addKelpForest() {
-        zones.append(Zone(name: "Tangwald", startX: 2_300))
+        zones.append(Zone(name: "Tangwald", startX: 2_300, isKelpForest: true))
         addFish(from: Vec2(2400, 300), to: Vec2(2720, 300), count: 5)
         addNet(2900, bottomY: 480)
         addFish(.striped, from: Vec2(2820, 250), to: Vec2(3060, 250), count: 4)

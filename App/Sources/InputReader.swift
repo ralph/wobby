@@ -3,7 +3,7 @@ import UIKit
 import WobbyCore
 
 /// A button by meaning, not by device.
-enum Button: Hashable {
+enum Button: CaseIterable {
     case up, down, left, right
     case dash, photo, pause
 }
@@ -34,7 +34,7 @@ final class InputReader {
     func reset() {
         touchMove = .zero
         tapped = []
-        held = Set(Button.allButtons)
+        held = Set(Button.allCases)
     }
 
     func nextFrame() -> Frame {
@@ -121,6 +121,3 @@ final class InputReader {
     }
 }
 
-extension Button {
-    fileprivate static let allButtons: [Button] = [.up, .down, .left, .right, .dash, .photo, .pause]
-}

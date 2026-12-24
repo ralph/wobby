@@ -5,6 +5,7 @@ import SpriteKit
 final class GameViewController: GCEventViewController {
     private let game = GameContext()
     private var skView: SKView { view as! SKView }
+    private var scene: GameScene? { skView.scene as? GameScene }
 
     override func loadView() {
         let view = SKView()
@@ -26,18 +27,16 @@ final class GameViewController: GCEventViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        (skView.scene as? GameScene)?.fit(to: view.bounds.size, safeArea: view.safeAreaInsets)
+        scene?.fit(to: view.bounds.size, safeArea: view.safeAreaInsets)
     }
 
-    func pauseGame() {
-        (skView.scene as? LevelScene)?.pauseGame()
-    }
+    func appWillResignActive() { scene?.appWillResignActive() }
 
     private func show(_ scene: GameScene) {
         scene.fit(to: view.bounds.size, safeArea: view.safeAreaInsets)
         // During play every button belongs to the game. In menus the system may use them,
         // which lets the menu button leave the app from the title screen on Apple TV.
-        controllerUserInteractionEnabled = !(scene is LevelScene)
+        controllerUserInteractionEnabled = !scene.ownsAllButtons
         skView.presentScene(scene, transition: .crossFade(withDuration: skView.scene == nil ? 0 : 0.5))
     }
 
@@ -45,7 +44,7 @@ final class GameViewController: GCEventViewController {
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let handled = game.input.pressesBegan(presses)
-        let leavesApp = skView.scene is TitleScene && presses.contains { $0.type == .menu }
+        let leavesApp = scene?.menuButtonLeavesApp == true && presses.contains { $0.type == .menu }
         if !handled || leavesApp { super.pressesBegan(presses, with: event) }
     }
 

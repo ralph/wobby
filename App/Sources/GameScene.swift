@@ -4,6 +4,8 @@ import WobbyCore
 /// Base of all scenes. Keeps a comfortable logical size on every screen, from iPhone to TV.
 class GameScene: SKScene {
     let game: GameContext
+    /// Buttons of the scene, operated by touch, controller or remote.
+    let menu = Menu()
     /// The visible area without notch, rounded corners and TV overscan, relative to the screen centre.
     private(set) var safeFrame = CGRect.zero
     private var lastUpdate: TimeInterval?
@@ -20,6 +22,16 @@ class GameScene: SKScene {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Scenes are created in code") }
+
+    // MARK: What a scene can change
+
+    /// True if no button may trigger anything of the system, for example during play.
+    var ownsAllButtons: Bool { false }
+    /// True if the menu button of the Apple TV remote should lead out of the app.
+    var menuButtonLeavesApp: Bool { false }
+    func appWillResignActive() {}
+
+    // MARK: Size
 
     /// Chooses the scene size so that it fills `viewSize` without distortion.
     func fit(to viewSize: CGSize, safeArea: UIEdgeInsets) {
@@ -38,8 +50,15 @@ class GameScene: SKScene {
         layout()
     }
 
+    /// The scale at which a background picture covers the whole screen.
+    func coveringScale(for art: SKTexture) -> CGFloat {
+        max(size.width / art.size().width, size.height / art.size().height)
+    }
+
     /// Positions everything that depends on the screen size.
     func layout() {}
+
+    // MARK: Running
 
     /// Called once per frame with the time since the last one.
     func update(deltaTime: TimeInterval, input: InputReader.Frame) {}
@@ -53,5 +72,10 @@ class GameScene: SKScene {
         let deltaTime = min(currentTime - (lastUpdate ?? currentTime), 1.0 / 20)
         lastUpdate = currentTime
         update(deltaTime: deltaTime, input: game.input.nextFrame())
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        game.input.screenWasTouched()
+        touches.first.map { menu.touch(at: $0.location(in: self), in: self) }
     }
 }

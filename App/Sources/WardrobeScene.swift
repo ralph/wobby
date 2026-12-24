@@ -4,10 +4,9 @@ import WobbyCore
 /// Pick a seal and dress her up with everything found so far.
 final class WardrobeScene: GameScene {
     private let water = SKSpriteNode(texture: .art("bg_far"))
-    private let heading = SKLabelNode(friendly: "Umkleide", size: 64, color: Palette.sun)
-    private let hint = SKLabelNode(friendly: "", size: 28, color: Palette.cream)
+    private let heading = FriendlyLabel("Umkleide", size: 64, color: Palette.sun)
+    private let hint = FriendlyLabel("", size: 28, color: Palette.cream)
     private let panel = SKNode()
-    private let menu = Menu()
     private var model: SealNode?
     private var tiles: [Accessory: MenuButton] = [:]
     private var wornMarks: [Accessory: SKNode] = [:]
@@ -44,14 +43,8 @@ final class WardrobeScene: GameScene {
     private func buildTiles() {
         for (index, accessory) in Accessory.allCases.enumerated() {
             let isOwned = game.progress.wardrobe.owned.contains(accessory)
-            let icon = SKSpriteNode(texture: .art(accessory.iconName))
-            let natural = icon.size
-            icon.setScale(96 / max(natural.width, natural.height))
-            if !isOwned {
-                icon.color = Palette.ink
-                icon.colorBlendFactor = 1
-                icon.alpha = 0.35
-            }
+            let icon = SKSpriteNode(art: accessory.iconName, height: 96, width: 96)
+            icon.isSilhouette = !isOwned
             let tile = MenuButton(
                 isOwned ? "" : "?", color: isOwned ? Palette.cream : Palette.sea, size: Self.tileSize, icon: icon
             ) { [unowned self] in select(accessory) }
@@ -71,12 +64,12 @@ final class WardrobeScene: GameScene {
 
     private func select(_ accessory: Accessory) {
         guard game.progress.wardrobe.owned.contains(accessory) else {
-            hint.setFriendly("Das musst du erst im Meer finden!", size: 28, color: Palette.cream)
+            hint.string = "Das musst du erst im Meer finden!"
             return
         }
         game.progress.wardrobe.toggle(accessory, on: game.progress.seal)
         let isWorn = game.progress.wardrobe.outfit(of: game.progress.seal).contains(accessory)
-        hint.setFriendly(accessory.displayName, size: 28, color: Palette.cream)
+        hint.string = accessory.displayName
         showModel()
         if isWorn { model?.show(.happy, for: 1.2) }
     }
@@ -100,8 +93,7 @@ final class WardrobeScene: GameScene {
     private func goBack() { game.present(TitleScene(game: game)) }
 
     override func layout() {
-        let art = SKTexture.art("bg_far").size()
-        water.setScale(max(size.width / art.width, size.height / art.height))
+        water.setScale(coveringScale(for: .art("bg_far")))
         let center = safeFrame.minX + (safeFrame.width - 640) / 2
         heading.position = CGPoint(x: center, y: safeFrame.maxY - 50)
         model?.position = CGPoint(x: center, y: 30)
@@ -116,9 +108,5 @@ final class WardrobeScene: GameScene {
     override func update(deltaTime: TimeInterval, input: InputReader.Frame) {
         model?.swim(deltaTime: deltaTime, effort: 0.12)
         if input.pressed.contains(.pause) { goBack() } else { menu.handle(input) }
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        touches.first.map { menu.touch(at: $0.location(in: self), in: self) }
     }
 }

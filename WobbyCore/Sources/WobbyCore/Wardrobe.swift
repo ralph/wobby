@@ -12,19 +12,7 @@ public enum SealCharacter: String, Codable, CaseIterable, Sendable {
 }
 
 /// Where on the seal an accessory is worn. Only one accessory fits per slot.
-public enum Slot: String, Codable, CaseIterable, Sendable {
-    case head, eyes, neck, flipper, waist
-
-    public var displayName: String {
-        switch self {
-        case .head: "Kopf"
-        case .eyes: "Augen"
-        case .neck: "Hals"
-        case .flipper: "Flosse"
-        case .waist: "Hüfte"
-        }
-    }
-}
+public enum Slot: Sendable { case head, eyes, neck, flipper, waist }
 
 public enum Accessory: String, Codable, CaseIterable, Sendable {
     case crown, bow, flowerWreath, sailorHat

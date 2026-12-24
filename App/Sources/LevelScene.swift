@@ -5,6 +5,8 @@ import WobbyCore
 final class LevelScene: GameScene {
     private var world: GameWorld
     private var pilot: AutoPilot?
+    /// Everything in the sea. Stands still while the game is paused.
+    private let stage = SKNode()
     private let scenery: SceneryNode
     private let objects: LevelObjects
     private let seal: SealNode
@@ -14,9 +16,7 @@ final class LevelScene: GameScene {
     private let cameraNode = SKCameraNode()
     private let hud: HUD
     private let controls: TouchControls
-    private let menu = Menu()
     private var overlay: SKNode?
-    private var cameraTarget = CGPoint.zero
     private var newAccessories: [Accessory] = []
 
     override init(game: GameContext) {
@@ -36,25 +36,29 @@ final class LevelScene: GameScene {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Scenes are created in code") }
 
+    override var ownsAllButtons: Bool { true }
+    override func appWillResignActive() { pauseGame() }
+
     override func didMove(to view: SKView) {
-        addChild(scenery)
-        addChild(objects)
+        addChild(stage)
+        stage.addChild(scenery)
+        stage.addChild(objects)
 
         seal.wear(game.progress.wardrobe.outfit(of: seal.seal))
         seal.zPosition = Layer.seal
         seal.position = CGPoint(world.position)
-        addChild(seal)
+        stage.addChild(seal)
         companion.wear(game.progress.wardrobe.outfit(of: companion.seal))
         companion.zPosition = Layer.companion
         companion.position = CGPoint(x: seal.position.x - 180, y: seal.position.y + 60)
-        addChild(companion)
+        stage.addChild(companion)
         shield.zPosition = Layer.effects
         shield.isHidden = true
         shield.run(.repeatForever(.sequence([.scale(to: 1.05, duration: 0.5), .scale(to: 1, duration: 0.5)])))
-        addChild(shield)
+        stage.addChild(shield)
         trail.zPosition = Layer.seal - 1
-        trail.targetNode = self
-        addChild(trail)
+        trail.targetNode = stage
+        stage.addChild(trail)
 
         camera = cameraNode
         addChild(cameraNode)
@@ -93,6 +97,7 @@ final class LevelScene: GameScene {
         moveCamera(deltaTime: deltaTime)
         hud.show(world)
         controls.isHidden = overlay != nil || !game.input.isTouchInUse
+        hud.showsPauseButton = game.input.isTouchInUse
         controls.setCamera(isAvailable: world.hasCamera, isUseful: world.photoTarget != .nothing)
     }
 
@@ -143,6 +148,7 @@ final class LevelScene: GameScene {
         cameraNode.position.x += (target.x - cameraNode.position.x) * min(deltaTime * 3.2, 1)
         cameraNode.position.y += (target.y - cameraNode.position.y) * min(deltaTime * 4, 1)
         scenery.follow(cameraX: cameraNode.position.x)
+        objects.follow(cameraX: cameraNode.position.x)
     }
 
     // MARK: Events
@@ -154,11 +160,11 @@ final class LevelScene: GameScene {
             showCollected(kind, at: CGPoint(place))
         case .accessoryFound(let accessory):
             newAccessories.append(accessory)
-            game.progress.wardrobe = game.progress.wardrobe.unlocking(accessory)
+            game.progress.wardrobe.unlock(accessory)
             hud.announce("Gefunden: \(accessory.displayName)!", color: Palette.sun, picture: accessory.iconName)
             sound.play(.treasure)
         case .giftBonus:
-            hud.announce("+200 Punkte!", color: Palette.sun, picture: "giftOpen")
+            hud.announce("+\(GameWorld.Rules.giftPoints) Punkte!", color: Palette.sun, picture: "giftOpen")
             sound.play(.treasure)
         case .healed:
             sound.play(.heal)
@@ -198,6 +204,7 @@ final class LevelScene: GameScene {
             sound.play(.splash)
             if event == .leftWater { seal.show(.happy, for: 0.9) }
         case .photo(let target):
+            if case .whaler(let whaler) = target { objects.chaseAway(whaler) }
             showPhoto(of: target)
         case .finished:
             showFinish()
@@ -208,10 +215,10 @@ final class LevelScene: GameScene {
         let sound = Sound.shared
         switch kind {
         case .fish:
-            floatText("+10", at: place)
+            floatText("+\(GameWorld.Rules.fishPoints)", at: place)
             sound.play(.fish)
         case .shell:
-            floatText("+50", at: place)
+            floatText("+\(GameWorld.Rules.shellPoints)", at: place)
             sound.play(.shell)
         case .heart:
             sound.play(.heal)
@@ -233,21 +240,23 @@ final class LevelScene: GameScene {
         companion.show(.happy, for: 1)
     }
 
-    private func burst(_ texture: SKTexture, count: Int, at place: CGPoint, color: UIColor? = nil) {
+    private func burst(
+        _ texture: SKTexture, count: Int, at place: CGPoint, color: UIColor? = nil, in parent: SKNode? = nil
+    ) {
         let emitter = SKEmitterNode.burst(texture, count: count, color: color)
         emitter.position = place
         emitter.zPosition = Layer.effects
-        addChild(emitter)
+        (parent ?? stage).addChild(emitter)
     }
 
     private func floatText(_ text: String, at place: CGPoint) {
-        let label = SKLabelNode(friendly: text, size: 32, color: Palette.sun)
+        let label = FriendlyLabel(text, size: 32, color: Palette.sun)
         label.position = place
         label.zPosition = Layer.effects
         label.run(.sequence([
             .group([.moveBy(x: 0, y: 70, duration: 0.7), .fadeOut(withDuration: 0.7)]), .removeFromParent(),
         ]))
-        addChild(label)
+        stage.addChild(label)
     }
 
     private func shake() {
@@ -264,8 +273,8 @@ final class LevelScene: GameScene {
         cameraNode.addChild(flash)
 
         let subject: (art: String, caption: String)? = switch target {
-        case .whaler: ("whaler", "Erwischt! +500")
-        case .friend(let friend): (friend.artName, "Schnappschuss! +50")
+        case .whaler: ("whaler", "Erwischt! +\(GameWorld.Rules.whalerPoints)")
+        case .friend(let friend): (friend.rawValue, "Schnappschuss! +\(GameWorld.Rules.friendPoints)")
         case .nothing: nil
         }
         guard let subject else { return }
@@ -277,12 +286,11 @@ final class LevelScene: GameScene {
         sky.position.y = 30
         sky.zPosition = 1
         print.addChild(sky)
-        let natural = SKTexture.art(subject.art).size()
-        let picture = SKSpriteNode(art: subject.art, height: min(210, 270 * natural.height / natural.width))
+        let picture = SKSpriteNode(art: subject.art, height: 210, width: 270)
         picture.position = sky.position
         picture.zPosition = 2
         print.addChild(picture)
-        let caption = SKLabelNode(friendly: subject.caption, size: 30, color: Palette.pink, outline: nil)
+        let caption = FriendlyLabel(subject.caption, size: 30, color: Palette.pink, outline: nil)
         caption.position.y = -122
         caption.zPosition = 2
         print.addChild(caption)
@@ -320,7 +328,7 @@ final class LevelScene: GameScene {
     }
 
     private func setWorldPaused(_ isPaused: Bool) {
-        for node in [scenery, objects, seal, companion, trail, shield] as [SKNode] { node.isPaused = isPaused }
+        stage.isPaused = isPaused
         controls.releaseStick()
     }
 
@@ -350,7 +358,8 @@ final class LevelScene: GameScene {
             x: cameraNode.position.x + .random(in: -size.width / 2...size.width / 2),
             y: cameraNode.position.y + .random(in: 0...size.height / 2)
         )
-        burst(.sparkle, count: 24, at: place, color: color)
+        // Keeps falling while the result covers the paused sea.
+        burst(.sparkle, count: 24, at: place, color: color, in: self)
     }
 
     private func showResult(isRecord: Bool) {
@@ -362,7 +371,7 @@ final class LevelScene: GameScene {
         }
         // Three narrow buttons side by side keep the tall result card on every screen.
         let small = CGSize(width: 250, height: 88)
-        showOverlay(title: "Das Fest kann beginnen!", detail: detail, medals: world.rating, buttons: [
+        showOverlay(title: "Das Fest kann beginnen!", detail: detail, medals: world.rating, buttonsInRow: true, buttons: [
             MenuButton("Umkleide", color: Palette.sun, size: small) { [unowned self] in
                 game.present(WardrobeScene(game: game))
             },
@@ -381,7 +390,9 @@ final class LevelScene: GameScene {
         MenuButton("Zum Start", color: Palette.deepWater, size: size) { [unowned self] in game.present(TitleScene(game: game)) }
     }
 
-    private func showOverlay(title: String, detail: String?, medals: Int? = nil, buttons: [MenuButton]) {
+    private func showOverlay(
+        title: String, detail: String?, medals: Int? = nil, buttonsInRow: Bool = false, buttons: [MenuButton]
+    ) {
         let node = SKNode()
         node.zPosition = Layer.menu
         let shade = SKSpriteNode(color: Palette.ink.withAlphaComponent(0.45), size: CGSize(width: 6000, height: 6000))
@@ -389,40 +400,15 @@ final class LevelScene: GameScene {
 
         // Contents are stacked from top to bottom around the centre.
         var parts: [(node: SKNode, height: CGFloat)] = [
-            (SKLabelNode(friendly: title, size: 62, color: Palette.sun), 90),
+            (FriendlyLabel(title, size: 62, color: Palette.sun), 90),
         ]
-        if let medals {
-            let row = SKNode()
-            for index in 0..<3 {
-                let medal = SKSpriteNode(art: "medal", height: 110)
-                medal.position.x = CGFloat(index - 1) * 130
-                if index < medals {
-                    medal.setScale(0.01)
-                    let natural = 110 / SKTexture.art("medal").size().height
-                    medal.run(.sequence([
-                        .wait(forDuration: 0.4 + Double(index) * 0.35),
-                        .scale(to: natural * 1.3, duration: 0.15), .scale(to: natural, duration: 0.1),
-                    ]))
-                } else {
-                    medal.color = Palette.ink
-                    medal.colorBlendFactor = 1
-                    medal.alpha = 0.25
-                }
-                row.addChild(medal)
-            }
-            parts.append((row, 130))
-        }
+        if let medals { parts.append((medalRow(medals), 130)) }
         if let detail {
-            let label = SKLabelNode(friendly: detail, size: 28, color: Palette.ink, outline: nil, maxWidth: 780)
+            let label = FriendlyLabel(detail, size: 28, color: Palette.ink, outline: nil, maxWidth: 780)
             parts.append((label, label.frame.height + 30))
         }
-        if medals != nil {
-            let row = SKNode()
-            for (index, button) in buttons.enumerated() {
-                button.position.x = CGFloat(index - 1) * 270
-                row.addChild(button)
-            }
-            parts.append((row, 110))
+        if buttonsInRow {
+            parts.append((row(of: buttons, spacing: 270), 110))
         } else {
             parts += buttons.map { ($0, 104) }
         }
@@ -445,14 +431,39 @@ final class LevelScene: GameScene {
         menu.set(buttons)
     }
 
+    private func row(of nodes: [SKNode], spacing: CGFloat) -> SKNode {
+        let row = SKNode()
+        for (index, node) in nodes.enumerated() {
+            node.position.x = (CGFloat(index) - CGFloat(nodes.count - 1) / 2) * spacing
+            row.addChild(node)
+        }
+        return row
+    }
+
+    /// Three medals, of which the earned ones pop up one after the other.
+    private func medalRow(_ earned: Int) -> SKNode {
+        row(of: (0..<3).map { index in
+            let medal = SKSpriteNode(art: "medal", height: 110)
+            medal.isSilhouette = index >= earned
+            if index < earned {
+                let size = medal.xScale
+                medal.setScale(0)
+                medal.run(.sequence([
+                    .wait(forDuration: 0.4 + Double(index) * 0.35),
+                    .scale(to: size * 1.3, duration: 0.15), .scale(to: size, duration: 0.1),
+                ]))
+            }
+            return medal
+        }, spacing: 130)
+    }
+
     // MARK: Touches
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard overlay == nil else { return super.touchesBegan(touches, with: event) }
         game.input.screenWasTouched()
         for touch in touches {
-            if overlay != nil {
-                menu.touch(at: touch.location(in: self), in: self)
-            } else if hud.pauseButton.contains(touch.location(in: hud.pauseButton.parent ?? hud)) {
+            if hud.pauseButton.contains(touch.location(in: hud.pauseButton.parent ?? hud)) {
                 pauseGame()
             } else {
                 controls.began(touch)
@@ -470,25 +481,6 @@ final class LevelScene: GameScene {
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         touches.forEach(controls.ended)
-    }
-}
-
-extension Wardrobe {
-    fileprivate func unlocking(_ accessory: Accessory) -> Wardrobe {
-        var copy = self
-        copy.unlock(accessory)
-        return copy
-    }
-}
-
-extension FriendKind {
-    var artName: String {
-        switch self {
-        case .robbie: "robbie"
-        case .tilda: "tilda"
-        case .karlo: "karlo"
-        case .walfried: "walfried"
-        }
     }
 }
 

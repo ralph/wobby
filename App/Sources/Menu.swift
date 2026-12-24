@@ -7,11 +7,10 @@ final class MenuButton: SKNode {
     let size: CGSize
     let action: () -> Void
     private let shape: SKShapeNode
-    private let label: SKLabelNode
-    private let fontSize: CGFloat
+    private let label: FriendlyLabel
 
     var title: String {
-        didSet { label.setFriendly(title, size: fontSize) }
+        didSet { label.string = title }
     }
 
     var isFocused = false {
@@ -29,12 +28,11 @@ final class MenuButton: SKNode {
         self.title = title
         self.size = size
         self.action = action
-        fontSize = min(36, size.height * 0.42)
         shape = SKShapeNode(rectOf: size, cornerRadius: min(size.height / 2, 34))
         shape.fillColor = color
         shape.strokeColor = Palette.ink
         shape.lineWidth = 5
-        label = SKLabelNode(friendly: title, size: fontSize)
+        label = FriendlyLabel(title, size: min(36, size.height * 0.42))
         label.zPosition = 2
         super.init()
         addChild(shape)
@@ -60,17 +58,16 @@ final class MenuButton: SKNode {
 
 /// Moves the focus between buttons and presses them.
 final class Menu {
-    private(set) var buttons: [MenuButton] = []
+    private var buttons: [MenuButton] = []
     private var focused: MenuButton?
 
-    func set(_ buttons: [MenuButton], focus: MenuButton? = nil) {
+    func set(_ buttons: [MenuButton]) {
         focused?.isFocused = false
         self.buttons = buttons
-        focused = focus ?? buttons.first
+        focused = buttons.first
         focused?.isFocused = true
     }
 
-    /// Returns true if something was moved or pressed.
     func handle(_ input: InputReader.Frame) {
         if input.pressed.contains(.right) { move(CGVector(dx: 1, dy: 0)) }
         if input.pressed.contains(.left) { move(CGVector(dx: -1, dy: 0)) }

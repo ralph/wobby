@@ -56,6 +56,12 @@ public struct GameWorld: Sendable {
         public static let startLives = 3
         public static let fishPerHeart = 10
         public static let shellsPerLife = 10
+        public static let fishPoints = 10
+        public static let shellPoints = 50
+        public static let accessoryPoints = 100
+        public static let giftPoints = 200
+        public static let whalerPoints = 500
+        public static let friendPoints = 50
         public static let sealRadius = 42.0
         static let pickupRadius = 82.0
         static let swimSpeed = 310.0
@@ -272,11 +278,11 @@ public struct GameWorld: Sendable {
     private mutating func apply(_ kind: CollectibleKind, index: Int, events: inout [GameEvent]) {
         switch kind {
         case .fish:
-            score += 10
+            score += Rules.fishPoints
             fish += 1
             if fish.isMultiple(of: Rules.fishPerHeart) { heal(&events) }
         case .shell:
-            score += 50
+            score += Rules.shellPoints
             shells += 1
             if shells.isMultiple(of: Rules.shellsPerLife) {
                 lives += 1
@@ -304,7 +310,7 @@ public struct GameWorld: Sendable {
     }
 
     private mutating func find(_ accessory: Accessory, events: inout [GameEvent]) {
-        score += 100
+        score += Rules.accessoryPoints
         if wardrobe.unlock(accessory) { events.append(.accessoryFound(accessory)) }
     }
 
@@ -315,7 +321,7 @@ public struct GameWorld: Sendable {
         }
         let missing = Accessory.allCases.filter { !wardrobe.owned.contains($0) && !onDisplay.contains($0) }
         if missing.isEmpty {
-            score += 200
+            score += Rules.giftPoints
             events.append(.giftBonus)
         } else {
             // Depends on when and where it is opened: a surprise for players, repeatable for tests.
@@ -385,10 +391,10 @@ public struct GameWorld: Sendable {
         switch target {
         case .whaler(let whaler):
             chasedWhalers.insert(whaler)
-            score += 500
+            score += Rules.whalerPoints
         case .friend(let friend):
             photographedFriends.insert(friend)
-            score += 50
+            score += Rules.friendPoints
         case .nothing:
             break
         }
@@ -400,7 +406,7 @@ public struct GameWorld: Sendable {
             checkpoint = reached
             events.append(.checkpoint(reached))
         }
-        if let current = level.zones.lastIndex(where: { $0.startX <= position.x }), current > zone ?? -1 {
+        if let current = level.zone(at: position.x), current > zone ?? -1 {
             zone = current
             events.append(.zoneEntered(current))
         }
