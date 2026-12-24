@@ -1,0 +1,70 @@
+# Testplan
+
+Stand: 24.12.2026
+
+## 1. Automatische Tests
+
+```bash
+swift test --package-path WobbyCore
+```
+
+34 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide und die Leveldaten.
+Der wichtigste lässt einen Bot das ganze Level durchschwimmen. Er schlägt fehl, wenn das Level nicht mehr schaffbar ist.
+
+## 2. Was bereits getestet ist
+
+Alles im Simulator, nichts auf einem echten Gerät.
+
+| Bereich | iPhone 17 | iPad (A16), Hochformat | Apple TV |
+|---|---|---|---|
+| Titelbild | ✅ | ✅ | ✅ |
+| Level mit Bot bis zum Fest | ✅ | teilweise, bis zu den Walfängern | ✅ |
+| Umkleide | ✅ | nur Anzeige | nur Anzeige |
+| Touch: Schwimmen, Turbo, Foto, Pause | ✅ | offen | – |
+| Menü mit Tastatur | ✅ | offen | – |
+| Game Over und Ergebnis | ✅ | offen | nur Ergebnis |
+| Spielen als Marieke | ✅ | offen | offen |
+
+## 3. Was du auf echten Geräten prüfen solltest
+
+Bitte in dieser Reihenfolge. Die ersten drei Punkte konnte der Simulator nicht beantworten.
+
+### Apple TV mit Controller
+- [ ] Controller koppeln, App starten: Steuerkreuz und Stick bewegen die Auswahl um **genau einen** Knopf
+- [ ] A bestätigt, im Spiel gibt A den Turbo, X das Foto
+- [ ] Menü-Taste: im Spiel Pause, im Titelbild verlässt sie die App
+- [ ] Controller mitten im Spiel ausschalten und wieder einschalten: Spiel läuft weiter
+
+### Apple TV mit Siri Remote
+- [ ] Wischen bewegt die Auswahl, Klick bestätigt
+- [ ] Schwimmen über die Touchfläche fühlt sich gut an
+- [ ] Zurück-Taste pausiert, Play/Pause macht ein Foto
+
+### iPhone
+- [ ] Zwei Daumen gleichzeitig: links schwimmen, rechts Turbo
+- [ ] Ton: Musik läuft, Geräusche passen; „Ton: aus“ schaltet beides stumm
+- [ ] Stummschalter und laufende Musik aus einer anderen App
+- [ ] Anruf oder App-Wechsel mitten im Spiel: Spiel steht danach auf Pause
+- [ ] Läuft flüssig, Gerät wird nicht heiß (10 Minuten spielen)
+- [ ] Bluetooth-Controller: Touch-Knöpfe verschwinden, nach einer Berührung sind sie wieder da
+
+### iPad
+- [ ] Quer- und Hochformat, Drehen mitten im Spiel
+- [ ] App in ein kleines Fenster ziehen
+
+### Alle Geräte
+- [ ] Schmuck finden, App beenden, neu starten: Schmuck, Outfit und Rekord sind noch da
+- [ ] Level schaffen, „Nochmal!“ drücken: beginnt bei null, Schmuck bleibt
+
+## 4. Spieltest mit Kindern
+Am besten zuschauen und nichts erklären.
+- [ ] Verstehen sie ohne Hilfe, wie man schwimmt und wozu der Stern da ist?
+- [ ] Schaffen sie den Sprung über das erste Netz?
+- [ ] Wie oft verlieren sie ein Leben, und wo?
+- [ ] Finden sie die Kamera, und fotografieren sie den Walfänger von selbst?
+- [ ] Wollen sie noch einmal spielen?
+
+Ist es zu schwer oder zu leicht: Die Werte stehen gesammelt in `GameWorld.Rules`.
+
+## 5. Schnell an eine Stelle springen
+Die Startargumente stehen in der [README](../README.md#abkürzungen-zum-testen).
