@@ -24,6 +24,7 @@ indem das Bild wellenförmig verformt wird. Das ist flüssiger als Einzelbilder,
 ## 5. Sprites von Codex
 Beide Varianten wurden gezeichnet: eine Vektorgrafik von Claude, ein gemaltes Bild von Codex.
 Gewählt: **Codex**, weil weicher und ausdrucksstärker. Der Vergleich liegt auf dem Canvas.
+Die Quellbilder liegen in `App/Tools/Art`. `make_art.sh` schneidet sie frei und baut den Grafikkatalog.
 
 ## 6. Musik und Geräusche selbst erzeugt
 Ein Skript berechnet alle Töne. Keine fremden Lizenzen, keine Kosten.
@@ -37,9 +38,30 @@ Ein eigenes, kleines Fokus-System bedient Touch, Controller und Fernbedienung gl
 ## 9. Gefahren sind lustig, nicht grausam
 Der Walfänger wird fotografiert und haut ab. Haie sind mürrisch, nicht blutrünstig.
 
-## 10. Schreibweise „Marieke“
-In den Vorgaben standen „Marieke“ und „Marike“. Der Name steht an genau einer Stelle im Code
-(`SealCharacter.displayName`) und ist schnell geändert.
+## 10. Aussehen der beiden Heldinnen
+Beide Robben haben ein festes Aussehen, das sofort unterscheidbar ist:
+- **Wobby**: cremeweißes, weiches Fell, große schokobraune Nase, kleine Knopfaugen, Schnurrhaare
+- **Marieke**: silbergraues Gesicht, cremegoldenes Babyfell, riesige schwarze Augen, lange Schnurrhaare
+
+## 11. Touch-Knöpfe nur bei Touch
+Sobald eine Eingabe von Controller oder Tastatur kommt, verschwinden die Knöpfe auf dem Bildschirm.
+Die nächste Berührung holt sie zurück. Eine Einstellung dafür ist nicht nötig.
+
+## 12. Alle Bildformate, eine Szene
+Die Szene zeigt immer mindestens 1200 × 768 Punkte und füllt den Rest mit mehr Meer.
+So gibt es weder schwarze Balken noch Verzerrung, auch auf dem iPad im Hochformat.
+
+## 13. Sprechblasen hinter der Robbe
+Eine Blase darf Text verlieren, aber nie die Spielfigur verdecken.
+
+## 14. Ab iOS und tvOS 26
+Gewünscht ist die 27er-Generation. 26 läuft ohne Mehraufwand mit, Älteres wird nicht unterstützt.
+Getestet wird auf 27.
+
+## 15. Nur Querformat
+iPhone und Apple TV sind ohnehin quer, das iPad soll es auch sein. iPadOS 27 beachtet diesen Wunsch nur
+zusammen mit dem Schalter `UIRequiresFullScreen`. Apple hat ihn abgekündigt, der Build warnt deshalb.
+Fällt er weg, dreht sich das Spiel auf dem iPad wieder mit. Das Layout kann das (siehe 12) und bleibt darum so.
 
 ## Ideen für später
 Zu zweit spielen mit zwei Controllern · vorgelesene Texte · weitere Level · Müll einsammeln für Karlo

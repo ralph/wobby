@@ -1,0 +1,7 @@
+.DS_Store
+.build/
+DerivedData/
+xcuserdata/
+# Erzeugt mit `xcodegen generate`
+*.xcodeproj
+App/Generated/

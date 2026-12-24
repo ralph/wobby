@@ -1,0 +1,70 @@
+name: Wobby
+options:
+  bundleIdPrefix: de.rvdh
+  deploymentTarget: { iOS: "26.0", tvOS: "26.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    PRODUCT_BUNDLE_IDENTIFIER: de.rvdh.wobby
+    PRODUCT_NAME: Wobby
+    CODE_SIGN_STYLE: Automatic
+packages:
+  WobbyCore: { path: WobbyCore }
+targetTemplates:
+  Game:
+    type: application
+    sources:
+      - App/Sources
+      - App/Resources
+    dependencies:
+      - package: WobbyCore
+    info:
+      properties:
+        CFBundleDisplayName: Wobby
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: de
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: { UIColorName: LaunchBackground }
+        GCSupportsControllerUserInteraction: true
+        GCSupportedGameControllers:
+          - ProfileName: ExtendedGamepad
+          - ProfileName: MicroGamepad
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+targets:
+  Wobby-iOS:
+    templates: [Game]
+    platform: iOS
+    info:
+      path: App/Generated/Info-iOS.plist
+      properties:
+        UIStatusBarHidden: true
+        # Deprecated, but in iPadOS 27 still the only way to stay in landscape. See docs/entscheidungen.md, 15.
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    settings:
+      TARGETED_DEVICE_FAMILY: "1,2"
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  Wobby-tvOS:
+    templates: [Game]
+    platform: tvOS
+    info:
+      path: App/Generated/Info-tvOS.plist
+    settings:
+      TARGETED_DEVICE_FAMILY: "3"
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIconTV
+schemes:
+  Wobby-iOS:
+    build: { targets: { Wobby-iOS: all } }
+    test: { targets: [{ package: WobbyCore/WobbyCoreTests }] }
+  Wobby-tvOS:
+    build: { targets: { Wobby-tvOS: all } }

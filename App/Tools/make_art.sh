@@ -1,0 +1,54 @@
+#!/bin/zsh
+# Turns the raw paintings in Art/ into the game's asset catalog, app icons included.
+# Needs ImageMagick 7 and Python 3. Replaces App/Resources/Art.xcassets completely.
+set -e
+HERE=${0:A:h}; A=$HERE/Art; CAT=$HERE/../Resources/Art.xcassets; T=$(mktemp -d)
+SPR=$CAT/Sprites.spriteatlas
+rm -rf $CAT; mkdir -p $SPR
+echo '{"info":{"author":"xcode","version":1}}' | tee $CAT/Contents.json > $SPR/Contents.json
+put(){ # file name dir ext
+  mkdir -p $3/$2.imageset; cp $1 $3/$2.imageset/$2.$4
+  echo "{\"images\":[{\"filename\":\"$2.$4\",\"idiom\":\"universal\"}],\"info\":{\"author\":\"xcode\",\"version\":1}}" > $3/$2.imageset/Contents.json; }
+CLEAN=(-channel A -level 60%,98% +channel)
+sprite(){ # src name maxsize
+  magick $1 $CLEAN -trim +repage -resize "$3x$3>" -strip -bordercolor none -border 2 PNG32:$T/$2.png; put $T/$2.png $2 $SPR png; }
+sheet(){ # src cols rows size names...
+  local src=$1 c=$2 r=$3 sz=$4; shift 4
+  local w=$(magick identify -format %w $src) h=$(magick identify -format %h $src); local i=0
+  for n in $@; do local x=$((i%c)) y=$((i/c))
+    [[ $n != _ ]] && { magick $src -crop $((w/c))x$((h/r))+$((x*w/c))+$((y*h/r)) +repage $T/cell.png; sprite $T/cell.png $n $sz; }
+    i=$((i+1)); done; }
+seal(){ # normal ouch happy name
+  local n=$4
+  for p in "$1:" "$2:_ouch" "$3:_happy"; do magick ${p%%:*} -resize 1536x1024! $CLEAN PNG32:$T/s${p#*:}.png; done
+  local box=$(magick $T/s.png $T/s_ouch.png $T/s_happy.png -background none -flatten -format '%@' info:)
+  echo "$n box $box"
+  for m in "" _ouch _happy; do magick $T/s$m.png -crop $box +repage -resize 860x -strip PNG32:$T/$n$m.png; put $T/$n$m.png $n$m $SPR png; done
+  # Head only, for the lives counter
+  magick \( -size 200x200 xc:none -fill '#8fdcea' -draw 'circle 100,100 100,6' \) \( $T/s.png -crop $box +repage -gravity NorthEast -crop 40%x72%+0+0 +repage -resize 190x \) -gravity center -geometry -4+14 -composite \( -size 200x200 xc:black -fill white -draw 'circle 100,100 100,6' \) -alpha off -compose CopyOpacity -composite -compose Over -fill none -stroke '#172b54' -strokewidth 9 -draw 'circle 100,100 100,8' -strip PNG32:$T/${n}_face.png; put $T/${n}_face.png ${n}_face $SPR png; }
+seal $A/wobby.webp $A/wobby_ouch.webp $A/wobby_happy.webp wobby
+seal $A/marieke.webp $A/marieke_ouch.webp $A/marieke_happy.webp marieke
+sprite $A/robbie.webp robbie 560; sprite $A/tilda.webp tilda 700; sprite $A/karlo.webp karlo 480
+sprite $A/walfried.webp walfried 1100; sprite $A/shark.webp shark 800
+sprite $A/whaler.webp whaler 1300; sprite $A/motorboat.webp motorboat 800
+sprite $A/floe.webp floe 1000; sprite $A/party.webp party 1500; sprite $A/net.webp net 900
+sheet $A/plants.webp 4 2 460 kelp seaweed coralPink coralTube coralBrain rock stones coralFan
+sheet $A/clouds.webp 2 2 520 cloud0 cloud1 cloud2 cloud3
+sheet $A/items.webp 3 2 260 fishGolden fishStriped shell camera heart star
+sheet $A/items2.webp 3 2 360 gift giftOpen _ lifeRing medal flag
+sheet $A/accessories.webp 4 3 360 acc_crown acc_sunglasses acc_pearlNecklace acc_shellNecklace icon_rainbowBracelet icon_tutu acc_bow acc_flowerWreath icon_scarf acc_heartGlasses acc_sailorHat icon_sparkleBracelet
+sheet $A/worn.webp 4 1 360 _ _ acc_rainbowBracelet acc_sparkleBracelet
+magick $A/worn.webp -crop 335x1024+0+0 +repage $T/w1.png; sprite $T/w1.png acc_tutu 420
+magick $A/worn.webp -crop 425x1024+335+0 +repage $T/w2.png; sprite $T/w2.png acc_scarf 420
+sheet $A/hazards.webp 3 2 320 plasticBag sixPackRing bottle crispPacket hook propeller
+magick $A/seabed.webp -channel A -level 40%,95% +channel -trim +repage -strip PNG32:$T/seabed.png; put $T/seabed.png seabed $CAT png
+magick $A/bg_far.webp -strip -quality 90 $T/bg_far.jpg; put $T/bg_far.jpg bg_far $CAT jpg
+[[ -f $A/title.webp ]] && { magick $A/title.webp -strip -quality 90 $T/title.jpg; put $T/title.jpg title $CAT jpg; }
+mkdir -p $CAT/LaunchBackground.colorset
+echo '{"colors":[{"idiom":"universal","color":{"color-space":"srgb","components":{"red":"0.030","green":"0.420","blue":"0.600","alpha":"1.000"}}}],"info":{"author":"xcode","version":1}}' > $CAT/LaunchBackground.colorset/Contents.json
+if [[ -f $A/icon.webp ]]; then
+  mkdir -p $CAT/AppIcon.appiconset; magick $A/icon.webp -resize 1024x1024! -alpha off -strip $CAT/AppIcon.appiconset/icon.png
+  echo '{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > $CAT/AppIcon.appiconset/Contents.json
+fi
+python3 $HERE/make_tv_icon.py $CAT $A
+rm -rf $T; du -sh $CAT

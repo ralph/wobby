@@ -1,0 +1,260 @@
+import Testing
+@testable import WobbyCore
+
+private let frame = 1.0 / 60
+
+/// An empty stretch of sea that tests fill with exactly what they need.
+private func emptyLevel(_ build: (inout Level) -> Void = { _ in }) -> Level {
+    var level = Level(length: 4000, start: Vec2(500, 480), goalX: 3900)
+    build(&level)
+    return level
+}
+
+@discardableResult
+private func run(
+    _ world: inout GameWorld, seconds: Double, move: Vec2 = .zero, dashFirst: Bool = false
+) -> [GameEvent] {
+    var events: [GameEvent] = []
+    for index in 0..<Int((seconds / frame).rounded()) {
+        events += world.step(frame, input: PlayerInput(move: move, dash: dashFirst && index == 0))
+    }
+    return events
+}
+
+private func hazard(_ kind: HazardKind, at position: Vec2, whaler: Int? = nil) -> Hazard {
+    Hazard(kind: kind, origin: position, shape: .circle(radius: 30), motion: .still, whaler: whaler)
+}
+
+@Suite struct Swimming {
+    @Test func swimsInTheWishedDirection() {
+        var world = GameWorld(level: emptyLevel())
+        run(&world, seconds: 1, move: Vec2(1, 0))
+        #expect(world.position.x > 700)
+        #expect(abs(world.position.y - 480) < 1)
+    }
+
+    @Test func facesWhereItSwims() {
+        var world = GameWorld(level: emptyLevel())
+        run(&world, seconds: 0.2, move: Vec2(-1, 0))
+        #expect(!world.facesRight)
+    }
+
+    @Test func onlyPeeksOutOfTheWaterWithoutDash() {
+        var world = GameWorld(level: emptyLevel())
+        run(&world, seconds: 3, move: Vec2(0, 1))
+        #expect(world.position.y == Level.surfaceY)
+    }
+
+    @Test func onlyPeeksOutOfTheWaterWithoutDashEvenWithAStar() {
+        var world = GameWorld(level: emptyLevel { $0.add(.star, 500, 480) })
+        let events = run(&world, seconds: 4, move: Vec2(0, 1))
+        #expect(world.hasStar)
+        #expect(!events.contains(.leftWater))
+    }
+
+    @Test func dashJumpsOutOfTheWaterAndFallsBack() {
+        var world = GameWorld(level: emptyLevel())
+        run(&world, seconds: 2, move: Vec2(0, 1))
+        let events = run(&world, seconds: 2, move: Vec2(0, 1), dashFirst: true)
+        #expect(events.contains(.dashed))
+        #expect(events.contains(.leftWater))
+        #expect(events.contains(.enteredWater))
+        #expect(world.position.y <= Level.surfaceY)
+    }
+
+    @Test func staysAboveTheSeabedAndInsideTheLevel() {
+        var world = GameWorld(level: emptyLevel())
+        run(&world, seconds: 5, move: Vec2(-1, -1))
+        #expect(world.position == Vec2(GameWorld.Rules.sealRadius, Level.seabedY + GameWorld.Rules.sealRadius))
+    }
+
+    @Test func rocksBlockTheWay() {
+        var world = GameWorld(level: emptyLevel { $0.addRock(1500, height: 900) })
+        run(&world, seconds: 4, move: Vec2(1, 0))
+        #expect(world.position.x < 1010)
+    }
+
+    @Test func landsOnAnIceFloeAndCanJumpOff() {
+        var world = GameWorld(level: emptyLevel { $0.addFloe(760, halfWidth: 200) })
+        run(&world, seconds: 1.2, move: Vec2(0, 1))
+        run(&world, seconds: 1.5, move: Vec2(0.35, 0.94), dashFirst: true)
+        #expect(world.isGrounded)
+        let events = run(&world, seconds: 0.3, dashFirst: true)
+        #expect(events.contains(.dashed))
+        #expect(world.isInAir)
+    }
+
+    @Test func currentsCarryAlong() {
+        var world = GameWorld(level: emptyLevel {
+            $0.currents = [Current(box: Box(center: Vec2(1000, 480), half: Vec2(800, 200)), push: Vec2(300, 0))]
+        })
+        run(&world, seconds: 1)
+        #expect(world.position.x > 780)
+    }
+
+    @Test func aLongPauseDoesNotTeleport() {
+        var world = GameWorld(level: emptyLevel())
+        _ = world.step(30, input: PlayerInput(move: Vec2(1, 0)))
+        #expect(world.position.x < 520)
+    }
+}
+
+@Suite struct Collecting {
+    @Test func fishGivePointsOnlyOnce() {
+        var world = GameWorld(level: emptyLevel { $0.add(.fish(.golden), 500, 480) })
+        run(&world, seconds: 0.5)
+        #expect(world.score == 10)
+        #expect(world.fish == 1)
+    }
+
+    @Test func tenFishHealAHeart() {
+        var world = GameWorld(level: emptyLevel {
+            $0.hazards = [hazard(.plasticBag, at: Vec2(500, 480))]
+            for _ in 0..<10 { $0.add(.fish(.golden), 1100, 480) }
+        })
+        run(&world, seconds: 0.1)
+        #expect(world.hearts == 2)
+        #expect(run(&world, seconds: 3, move: Vec2(1, 0)).contains(.healed))
+        #expect(world.hearts == 3)
+    }
+
+    @Test func heartsNeverExceedTheMaximum() {
+        var world = GameWorld(level: emptyLevel { $0.add(.heart, 500, 480) })
+        #expect(!run(&world, seconds: 0.1).contains(.healed))
+        #expect(world.hearts == GameWorld.Rules.maxHearts)
+    }
+
+    @Test func tenShellsGiveALife() {
+        var world = GameWorld(level: emptyLevel { for _ in 0..<10 { $0.add(.shell, 500, 480) } })
+        #expect(run(&world, seconds: 0.1).contains(.extraLife))
+        #expect(world.lives == GameWorld.Rules.startLives + 1)
+    }
+
+    @Test func giftHoldsSomethingNew() {
+        var world = GameWorld(level: emptyLevel { $0.add(.gift, 500, 480) })
+        run(&world, seconds: 0.1)
+        #expect(world.wardrobe.owned.count == 1)
+    }
+
+    @Test func giftNeverHoldsWhatLiesOpenlyInTheLevel() {
+        var wardrobe = Wardrobe()
+        for accessory in Accessory.allCases where accessory != .crown { wardrobe.unlock(accessory) }
+        var world = GameWorld(
+            level: emptyLevel { $0.add(.gift, 500, 480); $0.add(.accessory(.crown), 3000, 480) },
+            wardrobe: wardrobe
+        )
+        #expect(run(&world, seconds: 0.1).contains(.giftBonus))
+        #expect(!world.wardrobe.owned.contains(.crown))
+    }
+}
+
+@Suite struct Dangers {
+    @Test func litterCostsAHeartThenGivesSafeTime() {
+        var world = GameWorld(level: emptyLevel { $0.hazards = [hazard(.plasticBag, at: Vec2(500, 480))] })
+        run(&world, seconds: 0.5)
+        #expect(world.hearts == 2)
+        #expect(world.isSafe)
+    }
+
+    @Test func propellerCostsTwoHearts() {
+        var world = GameWorld(level: emptyLevel { $0.hazards = [hazard(.propeller, at: Vec2(500, 480))] })
+        run(&world, seconds: 0.1)
+        #expect(world.hearts == 1)
+    }
+
+    @Test func shieldAbsorbsOneHit() {
+        var world = GameWorld(level: emptyLevel {
+            $0.add(.shield, 500, 480)
+            $0.hazards = [hazard(.shark, at: Vec2(500, 480))]
+        })
+        #expect(run(&world, seconds: 0.1).contains(.shieldPopped))
+        #expect(world.hearts == 3)
+        #expect(!world.hasShield)
+    }
+
+    @Test func starMakesInvulnerable() {
+        var world = GameWorld(level: emptyLevel {
+            $0.add(.star, 500, 480)
+            $0.hazards = [hazard(.shark, at: Vec2(500, 480))]
+        })
+        run(&world, seconds: 1)
+        #expect(world.hearts == 3)
+    }
+
+    @Test func netSlowsDown() {
+        var world = GameWorld(level: emptyLevel { $0.addNet(500, bottomY: 300) })
+        run(&world, seconds: 0.1)
+        #expect(world.isTangled)
+    }
+
+    @Test func losingAllHeartsContinuesAtTheCheckpoint() {
+        var world = GameWorld(level: emptyLevel {
+            $0.checkpoints = [Vec2(700, 420)]
+            $0.hazards = [hazard(.propeller, at: Vec2(1200, 480)), hazard(.propeller, at: Vec2(2400, 480))]
+        })
+        var events: [GameEvent] = []
+        for _ in 0..<1200 where !events.contains(.respawned) {
+            events += world.step(frame, input: PlayerInput(move: Vec2(1, 0)))
+        }
+        #expect(events.contains(.lifeLost))
+        #expect(events.contains(.respawned))
+        #expect(world.lives == 2)
+        #expect(world.hearts == 3)
+        #expect(world.position.x < 720)
+    }
+
+    @Test func runningOutOfLivesEndsTheGameButKeepsAccessories() {
+        var world = GameWorld(level: emptyLevel {
+            $0.add(.accessory(.crown), 500, 480)
+            $0.hazards = [hazard(.propeller, at: Vec2(500, 480))]
+        })
+        var events: [GameEvent] = []
+        for _ in 0..<6000 where world.phase != .gameOver {
+            // Swim back to the propeller after every knock-back.
+            let home = (Vec2(500, 480) - world.position).limited(to: 1)
+            events += world.step(frame, input: PlayerInput(move: home))
+        }
+        #expect(world.phase == .gameOver)
+        #expect(events.last == .gameOver)
+        #expect(world.wardrobe.owned.contains(.crown))
+    }
+}
+
+@Suite struct Photos {
+    private func whalerLevel(withCamera: Bool) -> Level {
+        emptyLevel {
+            if withCamera { $0.add(.camera, 500, 480) }
+            $0.addBoat(.whaler, 900)
+            $0.addNet(1300, bottomY: 380, whaler: 0)
+            $0.addFriend(.walfried, 1000, 330, says: "Danke!", afterWhaler: 0)
+        }
+    }
+
+    @Test func aPhotoChasesTheWhalerAwayWithItsNetAndPropeller() {
+        var world = GameWorld(level: whalerLevel(withCamera: true))
+        run(&world, seconds: 0.1)
+        #expect(!world.isPresent(world.level.friends[0]))
+        let events = world.step(frame, input: PlayerInput(photo: true))
+        #expect(events.contains(.photo(.whaler(0))))
+        #expect(world.score == 500)
+        #expect(world.level.hazards.allSatisfy { !world.isActive($0) })
+        #expect(world.isPresent(world.level.friends[0]))
+    }
+
+    @Test func withoutCameraNothingHappens() {
+        var world = GameWorld(level: whalerLevel(withCamera: false))
+        #expect(world.step(frame, input: PlayerInput(photo: true)).isEmpty)
+        #expect(world.chasedWhalers.isEmpty)
+    }
+
+    @Test func aFriendCountsOnlyOnce() {
+        var world = GameWorld(level: emptyLevel {
+            $0.add(.camera, 500, 480)
+            $0.addFriend(.tilda, 600, 480, says: "Hallo")
+        })
+        run(&world, seconds: 0.1)
+        #expect(world.step(frame, input: PlayerInput(photo: true)).contains(.photo(.friend(.tilda))))
+        #expect(world.step(frame, input: PlayerInput(photo: true)).contains(.photo(.nothing)))
+        #expect(world.score == 50)
+    }
+}

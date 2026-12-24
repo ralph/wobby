@@ -13,8 +13,8 @@ Leitplanken: süß, lustig, **einfach**. Niemand stirbt, niemand blutet. Wer Pec
 
 | Figur | Rolle | Eigenart |
 |---|---|---|
-| **Wobby** | Heldin, spielbar | Silbergrau mit Punkten, neugierig, immer gut gelaunt |
-| **Marieke** | Beste Freundin, spielbar | Honigblond mit Sommersprossen, frech |
+| **Wobby** | Heldin, spielbar | Cremeweiß und wuschelig, verträumt, immer gut gelaunt |
+| **Marieke** | Beste Freundin, spielbar | Junge Kegelrobbe mit riesigen Augen, frech und neugierig |
 | **Robbie** | Wartet an den Rettungsringen (Speicherpunkte) | Tollpatschig, redet ohne Pause |
 | **Tilda** | Schildkröte | Weise, verschenkt eine Schutzblase |
 | **Karlo** | Krabbe | Motzt über Müll, räumt ihn trotzdem weg |
