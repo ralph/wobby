@@ -1,0 +1,506 @@
+import SpriteKit
+import WobbyCore
+
+/// Plays one run: feeds input into the world and turns what happens into pictures and sound.
+final class LevelScene: GameScene {
+    private var world: GameWorld
+    private var pilot: AutoPilot?
+    private let scenery: SceneryNode
+    private let objects: LevelObjects
+    private let seal: SealNode
+    private let companion: SealNode
+    private let shield = SKSpriteNode(texture: .bubble, size: CGSize(width: 270, height: 270))
+    private let trail = SKEmitterNode.bubbles(rate: 6)
+    private let cameraNode = SKCameraNode()
+    private let hud: HUD
+    private let controls: TouchControls
+    private let menu = Menu()
+    private var overlay: SKNode?
+    private var cameraTarget = CGPoint.zero
+    private var newAccessories: [Accessory] = []
+
+    override init(game: GameContext) {
+        var level = Level.wayToTheParty
+        if LaunchOptions.startX > 0 { level.start.x = LaunchOptions.startX }
+        world = GameWorld(level: level, wardrobe: game.progress.wardrobe, lives: LaunchOptions.lives)
+        pilot = LaunchOptions.usesAutoPilot ? AutoPilot() : nil
+        scenery = SceneryNode(level: level)
+        objects = LevelObjects(level: level)
+        seal = SealNode(seal: game.progress.seal)
+        companion = SealNode(seal: game.progress.seal.friend, width: 190)
+        hud = HUD(seal: game.progress.seal)
+        controls = TouchControls(input: game.input)
+        super.init(game: game)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Scenes are created in code") }
+
+    override func didMove(to view: SKView) {
+        addChild(scenery)
+        addChild(objects)
+
+        seal.wear(game.progress.wardrobe.outfit(of: seal.seal))
+        seal.zPosition = Layer.seal
+        seal.position = CGPoint(world.position)
+        addChild(seal)
+        companion.wear(game.progress.wardrobe.outfit(of: companion.seal))
+        companion.zPosition = Layer.companion
+        companion.position = CGPoint(x: seal.position.x - 180, y: seal.position.y + 60)
+        addChild(companion)
+        shield.zPosition = Layer.effects
+        shield.isHidden = true
+        shield.run(.repeatForever(.sequence([.scale(to: 1.05, duration: 0.5), .scale(to: 1, duration: 0.5)])))
+        addChild(shield)
+        trail.zPosition = Layer.seal - 1
+        trail.targetNode = self
+        addChild(trail)
+
+        camera = cameraNode
+        addChild(cameraNode)
+        hud.zPosition = Layer.hud
+        cameraNode.addChild(hud)
+        controls.zPosition = Layer.hud
+        controls.isHidden = true
+        cameraNode.addChild(controls)
+        super.didMove(to: view)
+        moveCamera(deltaTime: 100)
+    }
+
+    override func layout() {
+        hud.layout(in: safeFrame)
+        controls.layout(in: safeFrame)
+        moveCamera(deltaTime: 100)
+    }
+
+    // MARK: Frame
+
+    override func update(deltaTime: TimeInterval, input: InputReader.Frame) {
+        if overlay != nil {
+            if input.pressed.contains(.pause), case .playing = world.phase { resume() } else { menu.handle(input) }
+            return
+        }
+        if input.pressed.contains(.pause) { return pauseGame() }
+
+        var playerInput = PlayerInput(
+            move: input.move, dash: input.pressed.contains(.dash), photo: input.pressed.contains(.photo)
+        )
+        if let planned = pilot?.input(for: world) { playerInput = planned }
+        for event in world.step(deltaTime, input: playerInput) { show(event) }
+
+        objects.update(world)
+        moveSeals(deltaTime: deltaTime)
+        moveCamera(deltaTime: deltaTime)
+        hud.show(world)
+        controls.isHidden = overlay != nil || !game.input.isTouchInUse
+        controls.setCamera(isAvailable: world.hasCamera, isUseful: world.photoTarget != .nothing)
+    }
+
+    private func moveSeals(deltaTime: TimeInterval) {
+        let velocity = world.velocity
+        seal.position = CGPoint(world.position)
+        seal.xScale = world.facesRight ? 1 : -1
+        let steepest = world.isInAir ? 1.1 : 0.6
+        let forward = max(abs(velocity.x), 140)
+        let angle = world.isGrounded ? 0 : min(max(atan2(velocity.y, forward), -steepest), steepest)
+        turn(seal, to: world.facesRight ? angle : -angle, deltaTime: deltaTime)
+        seal.swim(deltaTime: deltaTime, effort: min(velocity.length / 320, 1.6))
+        seal.alpha = world.isSafe && Int(world.time * 10).isMultiple(of: 2) ? 0.45 : 1
+        shield.isHidden = !world.hasShield
+        shield.position = seal.position
+        trail.position = CGPoint(x: seal.position.x + (world.facesRight ? 90 : -90), y: seal.position.y + 30)
+        trail.particleBirthRate = world.position.y < Level.surfaceY - 30 ? (world.hasStar ? 40 : 6) : 0
+
+        // The friend swims behind the seal and always stays in the water.
+        let behind = world.facesRight ? -190.0 : 190.0
+        let place = CGPoint(
+            x: seal.position.x + behind,
+            y: min(max(seal.position.y + 55, Level.seabedY + 60), Level.surfaceY - 60)
+        )
+        let share = min(deltaTime * 2.6, 1)
+        let step = CGVector(dx: (place.x - companion.position.x) * share, dy: (place.y - companion.position.y) * share)
+        companion.position.x += step.dx
+        companion.position.y += step.dy
+        if abs(step.dx) > 0.4 { companion.xScale = step.dx > 0 ? 1 : -1 }
+        let speed = hypot(step.dx, step.dy) / max(deltaTime, 0.001)
+        companion.swim(deltaTime: deltaTime, effort: min(speed / 320, 1.4))
+    }
+
+    private func turn(_ node: SKNode, to angle: CGFloat, deltaTime: TimeInterval) {
+        node.zRotation += (angle - node.zRotation) * min(deltaTime * 9, 1)
+    }
+
+    private func moveCamera(deltaTime: TimeInterval) {
+        let halfWidth = size.width / 2
+        let halfHeight = size.height / 2
+        let lookAhead = world.facesRight ? 170.0 : -170.0
+        let lowest = halfHeight - 50
+        let highest = max(Level.topY + 40 - halfHeight, lowest)
+        let target = CGPoint(
+            x: min(max(world.position.x + lookAhead, halfWidth), world.level.length - halfWidth),
+            y: min(max(world.position.y + 40, lowest), highest)
+        )
+        cameraNode.position.x += (target.x - cameraNode.position.x) * min(deltaTime * 3.2, 1)
+        cameraNode.position.y += (target.y - cameraNode.position.y) * min(deltaTime * 4, 1)
+        scenery.follow(cameraX: cameraNode.position.x)
+    }
+
+    // MARK: Events
+
+    private func show(_ event: GameEvent) {
+        let sound = Sound.shared
+        switch event {
+        case .collected(let kind, let place):
+            showCollected(kind, at: CGPoint(place))
+        case .accessoryFound(let accessory):
+            newAccessories.append(accessory)
+            game.progress.wardrobe = game.progress.wardrobe.unlocking(accessory)
+            hud.announce("Gefunden: \(accessory.displayName)!", color: Palette.sun, picture: accessory.iconName)
+            sound.play(.treasure)
+        case .giftBonus:
+            hud.announce("+200 Punkte!", color: Palette.sun, picture: "giftOpen")
+            sound.play(.treasure)
+        case .healed:
+            sound.play(.heal)
+        case .extraLife:
+            hud.announce("Ein Extraleben!", color: Palette.pink)
+            sound.play(.life)
+        case .hurt(let hazard):
+            seal.show(.ouch, for: 1.3)
+            companion.show(.ouch, for: 0.8)
+            burst(.bubble, count: 16, at: seal.position)
+            shake()
+            sound.play(.hurt)
+            hud.announce(hazard.warning, size: 44)
+        case .shieldPopped:
+            burst(.bubble, count: 24, at: seal.position)
+            sound.play(.pop)
+        case .lifeLost:
+            hud.announce("Kurz verschnaufen …", color: Palette.cream)
+            seal.show(.ouch, for: 2)
+            sound.play(.sleep)
+        case .respawned:
+            companion.position = CGPoint(x: world.position.x - 180, y: world.position.y)
+            seal.show(.happy, for: 1)
+        case .gameOver:
+            sound.play(.sleep)
+            showGameOver()
+        case .checkpoint:
+            burst(.sparkle, count: 20, at: seal.position, color: Palette.sun)
+            sound.play(.checkpoint)
+        case .zoneEntered(let zone):
+            hud.announce(world.level.zones[zone].name, color: Palette.sun, size: 68)
+        case .dashed:
+            burst(.bubble, count: 10, at: seal.position)
+            sound.play(.dash)
+        case .leftWater, .enteredWater:
+            burst(.bubble, count: 14, at: CGPoint(x: seal.position.x, y: Level.surfaceY), color: .white)
+            sound.play(.splash)
+            if event == .leftWater { seal.show(.happy, for: 0.9) }
+        case .photo(let target):
+            showPhoto(of: target)
+        case .finished:
+            showFinish()
+        }
+    }
+
+    private func showCollected(_ kind: CollectibleKind, at place: CGPoint) {
+        let sound = Sound.shared
+        switch kind {
+        case .fish:
+            floatText("+10", at: place)
+            sound.play(.fish)
+        case .shell:
+            floatText("+50", at: place)
+            sound.play(.shell)
+        case .heart:
+            sound.play(.heal)
+        case .shield:
+            hud.announce("Schutzblase!", color: Palette.sky)
+            sound.play(.power)
+        case .star:
+            hud.announce("Turbo!", color: Palette.sun)
+            sound.play(.power)
+        case .camera:
+            hud.announce("Eine Kamera! Knips die Walfänger!", color: Palette.sun, size: 46, picture: "camera")
+            sound.play(.treasure)
+        case .accessory, .gift:
+            break
+        }
+        burst(.sparkle, count: 8, at: place, color: Palette.sun)
+        if case .fish = kind { return }
+        seal.show(.happy, for: 1)
+        companion.show(.happy, for: 1)
+    }
+
+    private func burst(_ texture: SKTexture, count: Int, at place: CGPoint, color: UIColor? = nil) {
+        let emitter = SKEmitterNode.burst(texture, count: count, color: color)
+        emitter.position = place
+        emitter.zPosition = Layer.effects
+        addChild(emitter)
+    }
+
+    private func floatText(_ text: String, at place: CGPoint) {
+        let label = SKLabelNode(friendly: text, size: 32, color: Palette.sun)
+        label.position = place
+        label.zPosition = Layer.effects
+        label.run(.sequence([
+            .group([.moveBy(x: 0, y: 70, duration: 0.7), .fadeOut(withDuration: 0.7)]), .removeFromParent(),
+        ]))
+        addChild(label)
+    }
+
+    private func shake() {
+        hud.run(.sequence([
+            .moveBy(x: 12, y: 0, duration: 0.04), .moveBy(x: -24, y: 0, duration: 0.08), .moveBy(x: 12, y: 0, duration: 0.04),
+        ]))
+    }
+
+    private func showPhoto(of target: PhotoTarget) {
+        Sound.shared.play(.camera)
+        let flash = SKSpriteNode(color: .white, size: size)
+        flash.zPosition = Layer.menu
+        flash.run(.sequence([.fadeOut(withDuration: 0.45), .removeFromParent()]))
+        cameraNode.addChild(flash)
+
+        let subject: (art: String, caption: String)? = switch target {
+        case .whaler: ("whaler", "Erwischt! +500")
+        case .friend(let friend): (friend.artName, "Schnappschuss! +50")
+        case .nothing: nil
+        }
+        guard let subject else { return }
+        let print = SKShapeNode(rectOf: CGSize(width: 330, height: 330), cornerRadius: 10)
+        print.fillColor = .white
+        print.strokeColor = Palette.ink
+        print.lineWidth = 5
+        let sky = SKSpriteNode(color: Palette.sky, size: CGSize(width: 290, height: 230))
+        sky.position.y = 30
+        sky.zPosition = 1
+        print.addChild(sky)
+        let natural = SKTexture.art(subject.art).size()
+        let picture = SKSpriteNode(art: subject.art, height: min(210, 270 * natural.height / natural.width))
+        picture.position = sky.position
+        picture.zPosition = 2
+        print.addChild(picture)
+        let caption = SKLabelNode(friendly: subject.caption, size: 30, color: Palette.pink, outline: nil)
+        caption.position.y = -122
+        caption.zPosition = 2
+        print.addChild(caption)
+        print.zPosition = Layer.menu - 1
+        print.zRotation = 0.09
+        print.position = CGPoint(x: safeFrame.maxX - 380, y: 30)
+        print.setScale(1.5)
+        print.run(.sequence([
+            .scale(to: 1, duration: 0.18),
+            .wait(forDuration: 1.3),
+            .group([.move(to: CGPoint(x: safeFrame.maxX, y: safeFrame.maxY), duration: 0.45), .scale(to: 0.1, duration: 0.45)]),
+            .removeFromParent(),
+        ]))
+        cameraNode.childNode(withName: "photo")?.removeFromParent()
+        print.name = "photo"
+        cameraNode.addChild(print)
+    }
+
+    // MARK: Pause and end
+
+    func pauseGame() {
+        guard overlay == nil, case .playing = world.phase else { return }
+        showOverlay(title: "Pause", detail: nil, buttons: [
+            MenuButton("Weiter", color: Palette.pink) { [unowned self] in resume() },
+            restartButton("Von vorn", color: Palette.sea),
+            titleButton(),
+        ])
+    }
+
+    private func resume() {
+        overlay?.removeFromParent()
+        overlay = nil
+        game.input.reset()
+        setWorldPaused(false)
+    }
+
+    private func setWorldPaused(_ isPaused: Bool) {
+        for node in [scenery, objects, seal, companion, trail, shield] as [SKNode] { node.isPaused = isPaused }
+        controls.releaseStick()
+    }
+
+    private func showGameOver() {
+        showOverlay(
+            title: "Kurz ausruhen",
+            detail: "Jede Robbe braucht mal ein Nickerchen.\nDein Schmuck bleibt bei dir!",
+            buttons: [restartButton("Nochmal!", color: Palette.pink), titleButton()]
+        )
+    }
+
+    private func showFinish() {
+        Sound.shared.play(.win)
+        let isRecord = world.score > game.progress.bestScore
+        if isRecord { game.progress.bestScore = world.score }
+        seal.show(.happy, for: 60)
+        companion.show(.happy, for: 60)
+        for index in 0..<12 {
+            run(.sequence([.wait(forDuration: Double(index) * 0.25), .run { [weak self] in self?.confetti() }]))
+        }
+        run(.sequence([.wait(forDuration: 1.6), .run { [weak self] in self?.showResult(isRecord: isRecord) }]))
+    }
+
+    private func confetti() {
+        let color = [Palette.pink, Palette.sun, Palette.sea, .white].randomElement() ?? .white
+        let place = CGPoint(
+            x: cameraNode.position.x + .random(in: -size.width / 2...size.width / 2),
+            y: cameraNode.position.y + .random(in: 0...size.height / 2)
+        )
+        burst(.sparkle, count: 24, at: place, color: color)
+    }
+
+    private func showResult(isRecord: Bool) {
+        var detail = "\(world.score) Punkte" + (isRecord ? " – neuer Rekord!" : "")
+        let shells = world.shells == 1 ? "1 Muschel" : "\(world.shells) Muscheln"
+        detail += "\n\(world.fish) Fische · \(shells) · \(world.chasedWhalers.count) Walfänger vertrieben"
+        if !newAccessories.isEmpty {
+            detail += "\nNeu: " + newAccessories.map(\.displayName).joined(separator: ", ")
+        }
+        // Three narrow buttons side by side keep the tall result card on every screen.
+        let small = CGSize(width: 250, height: 88)
+        showOverlay(title: "Das Fest kann beginnen!", detail: detail, medals: world.rating, buttons: [
+            MenuButton("Umkleide", color: Palette.sun, size: small) { [unowned self] in
+                game.present(WardrobeScene(game: game))
+            },
+            restartButton("Nochmal!", color: Palette.pink, size: small),
+            titleButton(size: small),
+        ])
+    }
+
+    private func restartButton(
+        _ title: String, color: UIColor, size: CGSize = MenuButton.standardSize
+    ) -> MenuButton {
+        MenuButton(title, color: color, size: size) { [unowned self] in game.present(LevelScene(game: game)) }
+    }
+
+    private func titleButton(size: CGSize = MenuButton.standardSize) -> MenuButton {
+        MenuButton("Zum Start", color: Palette.deepWater, size: size) { [unowned self] in game.present(TitleScene(game: game)) }
+    }
+
+    private func showOverlay(title: String, detail: String?, medals: Int? = nil, buttons: [MenuButton]) {
+        let node = SKNode()
+        node.zPosition = Layer.menu
+        let shade = SKSpriteNode(color: Palette.ink.withAlphaComponent(0.45), size: CGSize(width: 6000, height: 6000))
+        node.addChild(shade)
+
+        // Contents are stacked from top to bottom around the centre.
+        var parts: [(node: SKNode, height: CGFloat)] = [
+            (SKLabelNode(friendly: title, size: 62, color: Palette.sun), 90),
+        ]
+        if let medals {
+            let row = SKNode()
+            for index in 0..<3 {
+                let medal = SKSpriteNode(art: "medal", height: 110)
+                medal.position.x = CGFloat(index - 1) * 130
+                if index < medals {
+                    medal.setScale(0.01)
+                    let natural = 110 / SKTexture.art("medal").size().height
+                    medal.run(.sequence([
+                        .wait(forDuration: 0.4 + Double(index) * 0.35),
+                        .scale(to: natural * 1.3, duration: 0.15), .scale(to: natural, duration: 0.1),
+                    ]))
+                } else {
+                    medal.color = Palette.ink
+                    medal.colorBlendFactor = 1
+                    medal.alpha = 0.25
+                }
+                row.addChild(medal)
+            }
+            parts.append((row, 130))
+        }
+        if let detail {
+            let label = SKLabelNode(friendly: detail, size: 28, color: Palette.ink, outline: nil, maxWidth: 780)
+            parts.append((label, label.frame.height + 30))
+        }
+        if medals != nil {
+            let row = SKNode()
+            for (index, button) in buttons.enumerated() {
+                button.position.x = CGFloat(index - 1) * 270
+                row.addChild(button)
+            }
+            parts.append((row, 110))
+        } else {
+            parts += buttons.map { ($0, 104) }
+        }
+        let height = parts.reduce(0) { $0 + $1.height }
+        let panel = Panel(size: CGSize(width: 880, height: height + 70))
+        panel.zPosition = 1
+        node.addChild(panel)
+        var y = height / 2
+        for part in parts {
+            part.node.position.y = y - part.height / 2
+            part.node.zPosition = 2
+            y -= part.height
+            node.addChild(part.node)
+        }
+        overlay?.removeFromParent()
+        overlay = node
+        cameraNode.addChild(node)
+        setWorldPaused(true)
+        controls.isHidden = true
+        menu.set(buttons)
+    }
+
+    // MARK: Touches
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        game.input.screenWasTouched()
+        for touch in touches {
+            if overlay != nil {
+                menu.touch(at: touch.location(in: self), in: self)
+            } else if hud.pauseButton.contains(touch.location(in: hud.pauseButton.parent ?? hud)) {
+                pauseGame()
+            } else {
+                controls.began(touch)
+            }
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        touches.forEach(controls.moved)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        touches.forEach(controls.ended)
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        touches.forEach(controls.ended)
+    }
+}
+
+extension Wardrobe {
+    fileprivate func unlocking(_ accessory: Accessory) -> Wardrobe {
+        var copy = self
+        copy.unlock(accessory)
+        return copy
+    }
+}
+
+extension FriendKind {
+    var artName: String {
+        switch self {
+        case .robbie: "robbie"
+        case .tilda: "tilda"
+        case .karlo: "karlo"
+        case .walfried: "walfried"
+        }
+    }
+}
+
+extension HazardKind {
+    /// Tells in a few words what just happened, so children learn what to avoid.
+    fileprivate var warning: String {
+        switch self {
+        case .plasticBag, .sixPackRing, .bottle, .crispPacket: "Igitt, Plastik!"
+        case .hook: "Autsch, ein Haken!"
+        case .net: "Verheddert!"
+        case .shark: "Huch, ein Hai!"
+        case .propeller: "Vorsicht, Schraube!"
+        }
+    }
+}

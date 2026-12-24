@@ -83,7 +83,7 @@ public struct GameWorld: Sendable {
     public private(set) var isGrounded = false
 
     public private(set) var hearts = Rules.maxHearts
-    public private(set) var lives = Rules.startLives
+    public private(set) var lives: Int
     public private(set) var score = 0
     public private(set) var fish = 0
     public private(set) var shells = 0
@@ -102,9 +102,10 @@ public struct GameWorld: Sendable {
     private var dashUntil = 0.0
     private var nextDash = 0.0
 
-    public init(level: Level, wardrobe: Wardrobe = Wardrobe()) {
+    public init(level: Level, wardrobe: Wardrobe = Wardrobe(), lives: Int = Rules.startLives) {
         self.level = level
         self.wardrobe = wardrobe
+        self.lives = lives
         position = level.start
     }
 
