@@ -35,6 +35,8 @@ final class InputReader {
         touchMove = .zero
         tapped = []
         held = Set(Button.allCases)
+        // The release may go to someone else after a scene change, so nothing must wait for it.
+        heldKeys = []
     }
 
     func nextFrame() -> Frame {
@@ -91,10 +93,8 @@ final class InputReader {
         return !buttons.isEmpty
     }
 
-    func pressesEnded(_ presses: Set<UIPress>) -> Bool {
-        let buttons = presses.compactMap(Self.button)
-        heldKeys.subtract(buttons)
-        return !buttons.isEmpty
+    func pressesEnded(_ presses: Set<UIPress>) {
+        heldKeys.subtract(presses.compactMap(Self.button))
     }
 
     private static func button(for press: UIPress) -> Button? {

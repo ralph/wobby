@@ -1,7 +1,7 @@
 name: Wobby
 options:
   bundleIdPrefix: de.rvdh
-  deploymentTarget: { iOS: "18.0", tvOS: "18.0" }
+  deploymentTarget: { iOS: "26.0", tvOS: "26.0" }
   createIntermediateGroups: true
 settings:
   base:
@@ -48,8 +48,9 @@ targets:
       path: App/Generated/Info-iOS.plist
       properties:
         UIStatusBarHidden: true
+        # Deprecated, but in iPadOS 27 still the only way to stay in landscape. See docs/entscheidungen.md, 15.
+        UIRequiresFullScreen: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown]
     settings:
       TARGETED_DEVICE_FAMILY: "1,2"
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

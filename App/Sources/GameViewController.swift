@@ -42,18 +42,29 @@ final class GameViewController: GCEventViewController {
 
     // MARK: Presses
 
+    /// Presses the system knows about. It must hear of their end as well.
+    private var forwarded: Set<UIPress> = []
+
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let handled = game.input.pressesBegan(presses)
         let leavesApp = scene?.menuButtonLeavesApp == true && presses.contains { $0.type == .menu }
-        if !handled || leavesApp { super.pressesBegan(presses, with: event) }
+        guard !handled || leavesApp else { return }
+        forwarded.formUnion(presses)
+        super.pressesBegan(presses, with: event)
     }
 
     override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-        if !game.input.pressesEnded(presses) { super.pressesEnded(presses, with: event) }
+        game.input.pressesEnded(presses)
+        let known = forwarded.intersection(presses)
+        forwarded.subtract(known)
+        if !known.isEmpty { super.pressesEnded(known, with: event) }
     }
 
     override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-        if !game.input.pressesEnded(presses) { super.pressesCancelled(presses, with: event) }
+        game.input.pressesEnded(presses)
+        let known = forwarded.intersection(presses)
+        forwarded.subtract(known)
+        if !known.isEmpty { super.pressesCancelled(known, with: event) }
     }
 
     override var canBecomeFirstResponder: Bool { true }
@@ -62,8 +73,6 @@ final class GameViewController: GCEventViewController {
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
-    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
-        UIDevice.current.userInterfaceIdiom == .pad ? .all : .landscape
-    }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
     #endif
 }

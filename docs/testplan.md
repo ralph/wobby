@@ -49,7 +49,7 @@ Bitte in dieser Reihenfolge. Die ersten drei Punkte konnte der Simulator nicht b
 - [ ] Bluetooth-Controller: Touch-Knöpfe verschwinden, nach einer Berührung sind sie wieder da
 
 ### iPad
-- [ ] Quer- und Hochformat, Drehen mitten im Spiel
+- [ ] Bleibt quer, auch wenn man es hochkant hält; verkleinertes Fenster
 - [ ] App in ein kleines Fenster ziehen
 
 ### Alle Geräte

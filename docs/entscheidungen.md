@@ -54,5 +54,14 @@ So gibt es weder schwarze Balken noch Verzerrung, auch auf dem iPad im Hochforma
 ## 13. Sprechblasen hinter der Robbe
 Eine Blase darf Text verlieren, aber nie die Spielfigur verdecken.
 
+## 14. Ab iOS und tvOS 26
+Gewünscht ist die 27er-Generation. 26 läuft ohne Mehraufwand mit, Älteres wird nicht unterstützt.
+Getestet wird auf 27.
+
+## 15. Nur Querformat
+iPhone und Apple TV sind ohnehin quer, das iPad soll es auch sein. iPadOS 27 beachtet diesen Wunsch nur
+zusammen mit dem Schalter `UIRequiresFullScreen`. Apple hat ihn abgekündigt, der Build warnt deshalb.
+Fällt er weg, dreht sich das Spiel auf dem iPad wieder mit. Das Layout kann das (siehe 12) und bleibt darum so.
+
 ## Ideen für später
 Zu zweit spielen mit zwei Controllern · vorgelesene Texte · weitere Level · Müll einsammeln für Karlo

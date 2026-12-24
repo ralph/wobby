@@ -14,6 +14,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         self.window = window
     }
 
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        Sound.shared.updateMusic()
+    }
+
     func sceneWillResignActive(_ scene: UIScene) {
         (window?.rootViewController as? GameViewController)?.appWillResignActive()
     }

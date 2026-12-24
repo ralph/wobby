@@ -74,8 +74,12 @@ class GameScene: SKScene {
         update(deltaTime: deltaTime, input: game.input.nextFrame())
     }
 
+    /// Not for the Apple TV remote: its touches always start in the middle of the screen and would press
+    /// whatever lies there. The remote is read as a controller instead.
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        #if os(iOS)
         game.input.screenWasTouched()
         touches.first.map { menu.touch(at: $0.location(in: self), in: self) }
+        #endif
     }
 }

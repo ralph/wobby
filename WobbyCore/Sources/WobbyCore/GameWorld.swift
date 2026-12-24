@@ -117,6 +117,8 @@ public struct GameWorld: Sendable {
 
     // MARK: Derived state
 
+    /// False once the run is over, one way or the other.
+    public var isRunning: Bool { phase != .gameOver && phase != .finished }
     public var isInAir: Bool { position.y > Level.surfaceY && !isGrounded }
     public var hasStar: Bool { time < starUntil }
     public var isSafe: Bool { time < safeUntil }

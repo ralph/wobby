@@ -11,7 +11,12 @@ final class Sound {
     private let players = Players()
 
     var isOn = true {
-        didSet { Task { [players, isOn] in await players.playMusic(isOn) } }
+        didSet { updateMusic() }
+    }
+
+    /// Starts or stops the music. Also needed after calls and other interruptions, which silence it.
+    func updateMusic() {
+        Task { [players, isOn] in await players.playMusic(isOn) }
     }
 
     func play(_ effect: Effect) {

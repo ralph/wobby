@@ -81,7 +81,7 @@ final class LevelScene: GameScene {
 
     override func update(deltaTime: TimeInterval, input: InputReader.Frame) {
         if overlay != nil {
-            if input.pressed.contains(.pause), case .playing = world.phase { resume() } else { menu.handle(input) }
+            if input.pressed.contains(.pause), world.isRunning { resume() } else { menu.handle(input) }
             return
         }
         if input.pressed.contains(.pause) { return pauseGame() }
@@ -231,7 +231,12 @@ final class LevelScene: GameScene {
         case .camera:
             hud.announce("Eine Kamera! Knips die Walfänger!", color: Palette.sun, size: 46, picture: "camera")
             sound.play(.treasure)
-        case .accessory, .gift:
+        case .accessory(let accessory):
+            // New pieces are announced by their own event.
+            guard game.progress.wardrobe.owned.contains(accessory) else { break }
+            floatText("+\(GameWorld.Rules.accessoryPoints)", at: place)
+            sound.play(.shell)
+        case .gift:
             break
         }
         burst(.sparkle, count: 8, at: place, color: Palette.sun)
@@ -312,7 +317,7 @@ final class LevelScene: GameScene {
     // MARK: Pause and end
 
     func pauseGame() {
-        guard overlay == nil, case .playing = world.phase else { return }
+        guard overlay == nil, world.isRunning else { return }
         showOverlay(title: "Pause", detail: nil, buttons: [
             MenuButton("Weiter", color: Palette.pink) { [unowned self] in resume() },
             restartButton("Von vorn", color: Palette.sea),
@@ -459,6 +464,7 @@ final class LevelScene: GameScene {
 
     // MARK: Touches
 
+    #if os(iOS)
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard overlay == nil else { return super.touchesBegan(touches, with: event) }
         game.input.screenWasTouched()
@@ -482,6 +488,7 @@ final class LevelScene: GameScene {
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         touches.forEach(controls.ended)
     }
+    #endif
 }
 
 extension HazardKind {

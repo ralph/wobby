@@ -10,7 +10,10 @@ final class MenuButton: SKNode {
     private let label: FriendlyLabel
 
     var title: String {
-        didSet { label.string = title }
+        didSet {
+            label.string = title
+            accessibilityLabel = title
+        }
     }
 
     var isFocused = false {
