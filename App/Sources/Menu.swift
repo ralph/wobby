@@ -72,10 +72,16 @@ final class Menu {
     }
 
     func handle(_ input: InputReader.Frame) {
-        if input.pressed.contains(.right) { move(CGVector(dx: 1, dy: 0)) }
-        if input.pressed.contains(.left) { move(CGVector(dx: -1, dy: 0)) }
-        if input.pressed.contains(.up) { move(CGVector(dx: 0, dy: 1)) }
-        if input.pressed.contains(.down) { move(CGVector(dx: 0, dy: -1)) }
+        // One step at a time, even if two directions are pressed at once.
+        if input.pressed.contains(.right) {
+            move(CGVector(dx: 1, dy: 0))
+        } else if input.pressed.contains(.left) {
+            move(CGVector(dx: -1, dy: 0))
+        } else if input.pressed.contains(.up) {
+            move(CGVector(dx: 0, dy: 1))
+        } else if input.pressed.contains(.down) {
+            move(CGVector(dx: 0, dy: -1))
+        }
         if input.pressed.contains(.dash) { focused?.press() }
     }
 
@@ -96,12 +102,20 @@ final class Menu {
         button.isFocused = true
     }
 
+    /// Where the button is in the scene. Buttons may sit in different groups.
+    private static func place(of button: MenuButton) -> CGPoint {
+        guard let parent = button.parent, let scene = button.scene else { return button.position }
+        return parent.convert(button.position, to: scene)
+    }
+
     /// Picks the closest button in the given direction; sideways distance counts double.
     private func move(_ direction: CGVector) {
         guard let focused else { return }
+        let origin = Self.place(of: focused)
         let candidates = buttons.compactMap { button -> (MenuButton, CGFloat)? in
-            let dx = button.position.x - focused.position.x
-            let dy = button.position.y - focused.position.y
+            let place = Self.place(of: button)
+            let dx = place.x - origin.x
+            let dy = place.y - origin.y
             let along = dx * direction.dx + dy * direction.dy
             let sideways = abs(dx * direction.dy) + abs(dy * direction.dx)
             return along > 5 ? (button, along + sideways * 2) : nil

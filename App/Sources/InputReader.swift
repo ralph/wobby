@@ -21,7 +21,8 @@ final class InputReader {
     /// Pressed since the last frame, even if already released again.
     private var tapped: Set<Button> = []
     private var held: Set<Button> = []
-    private var heldKeys: Set<Button> = []
+    /// Keys, not buttons: two keys can mean the same, and releasing one must not release the other.
+    private var heldKeys: Set<UIPress> = []
 
     /// True while the player uses the screen, false after the last input came from a controller or keyboard.
     private(set) var isTouchInUse = UIDevice.current.userInterfaceIdiom != .tv
@@ -41,15 +42,17 @@ final class InputReader {
 
     func nextFrame() -> Frame {
         var frame = Frame(move: touchMove)
-        var now = heldKeys
+        var now = Set(heldKeys.compactMap(Self.button))
         for controller in GCController.controllers() {
             if let pad = controller.extendedGamepad {
+                watchMenuButton(pad.buttonMenu)
                 read(stick: pad.leftThumbstick, into: &frame, held: &now)
                 read(stick: pad.dpad, into: &frame, held: &now)
                 if pad.buttonA.isPressed || pad.rightTrigger.isPressed { now.insert(.dash) }
                 if pad.buttonX.isPressed || pad.buttonY.isPressed || pad.buttonB.isPressed { now.insert(.photo) }
                 if pad.buttonMenu.isPressed { now.insert(.pause) }
             } else if let remote = controller.microGamepad {
+                watchMenuButton(remote.buttonMenu)
                 remote.allowsRotation = false
                 remote.reportsAbsoluteDpadValues = false
                 read(stick: remote.dpad, into: &frame, held: &now)
@@ -71,14 +74,26 @@ final class InputReader {
         return frame
     }
 
+    /// The system may shorten a press of this button so much that looking once per frame misses it.
+    private func watchMenuButton(_ button: GCControllerButtonInput) {
+        guard button.pressedChangedHandler == nil else { return }
+        button.pressedChangedHandler = { [weak self] _, _, isPressed in
+            guard let self, isPressed, !held.contains(.pause) else { return }
+            tapped.insert(.pause)
+        }
+    }
+
     private func read(stick: GCControllerDirectionPad, into frame: inout Frame, held: inout Set<Button>) {
         let value = Vec2(Double(stick.xAxis.value), Double(stick.yAxis.value))
         guard value.length > 0.2 else { return }
         frame.move = value.limited(to: 1)
-        if value.x > 0.6 { held.insert(.right) }
-        if value.x < -0.6 { held.insert(.left) }
-        if value.y > 0.6 { held.insert(.up) }
-        if value.y < -0.6 { held.insert(.down) }
+        isTouchInUse = false
+        // Menus know no diagonals, so only the stronger direction counts as a button.
+        if abs(value.x) >= abs(value.y) {
+            if abs(value.x) > 0.6 { held.insert(value.x > 0 ? .right : .left) }
+        } else if abs(value.y) > 0.6 {
+            held.insert(value.y > 0 ? .up : .down)
+        }
     }
 
     // MARK: Keyboard and remote presses
@@ -86,7 +101,7 @@ final class InputReader {
     /// Returns false if none of the presses means anything to the game.
     func pressesBegan(_ presses: Set<UIPress>) -> Bool {
         let buttons = presses.compactMap(Self.button)
-        heldKeys.formUnion(buttons)
+        heldKeys.formUnion(presses)
         // On Apple TV the same press may already have been read from the controller.
         tapped.formUnion(Set(buttons).subtracting(held))
         if !buttons.isEmpty { isTouchInUse = false }
@@ -94,10 +109,10 @@ final class InputReader {
     }
 
     func pressesEnded(_ presses: Set<UIPress>) {
-        heldKeys.subtract(presses.compactMap(Self.button))
+        heldKeys.subtract(presses)
     }
 
-    private static func button(for press: UIPress) -> Button? {
+    static func button(for press: UIPress) -> Button? {
         switch press.type {
         case .upArrow: return .up
         case .downArrow: return .down

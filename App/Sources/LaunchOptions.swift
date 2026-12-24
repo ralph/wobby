@@ -21,6 +21,7 @@ enum LaunchOptions {
     static func firstScene(for game: GameContext) -> GameScene? {
         #if DEBUG
         if defaults.bool(forKey: "allAccessories") {
+            game.savesProgress = false
             Accessory.allCases.forEach { game.progress.wardrobe.unlock($0) }
         }
         switch defaults.string(forKey: "screen") {

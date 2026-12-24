@@ -47,7 +47,7 @@ final class GameViewController: GCEventViewController {
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let handled = game.input.pressesBegan(presses)
-        let leavesApp = scene?.menuButtonLeavesApp == true && presses.contains { $0.type == .menu }
+        let leavesApp = scene?.menuButtonLeavesApp == true && presses.contains { InputReader.button(for: $0) == .pause }
         guard !handled || leavesApp else { return }
         forwarded.formUnion(presses)
         super.pressesBegan(presses, with: event)

@@ -45,6 +45,13 @@ private func hazard(_ kind: HazardKind, at position: Vec2, whaler: Int? = nil) -
         #expect(world.position.y == Level.surfaceY)
     }
 
+    @Test func onlyPeeksOutOfTheWaterWithoutDashEvenWithAStar() {
+        var world = GameWorld(level: emptyLevel { $0.add(.star, 500, 480) })
+        let events = run(&world, seconds: 4, move: Vec2(0, 1))
+        #expect(world.hasStar)
+        #expect(!events.contains(.leftWater))
+    }
+
     @Test func dashJumpsOutOfTheWaterAndFallsBack() {
         var world = GameWorld(level: emptyLevel())
         run(&world, seconds: 2, move: Vec2(0, 1))

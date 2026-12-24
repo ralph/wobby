@@ -6,8 +6,10 @@ final class GameContext {
     let input = InputReader()
     var present: (GameScene) -> Void = { _ in }
 
+    /// Off while testing with things that were never found.
+    var savesProgress = true
     var progress: Progress {
-        didSet { progress.save() }
+        didSet { if savesProgress { progress.save() } }
     }
 
     init() {

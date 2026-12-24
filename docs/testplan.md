@@ -8,22 +8,27 @@ Stand: 24.12.2026
 swift test --package-path WobbyCore
 ```
 
-34 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide und die Leveldaten.
+35 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide und die Leveldaten.
 Der wichtigste lässt einen Bot das ganze Level durchschwimmen. Er schlägt fehl, wenn das Level nicht mehr schaffbar ist.
 
 ## 2. Was bereits getestet ist
 
 Alles im Simulator, nichts auf einem echten Gerät.
 
-| Bereich | iPhone 17 | iPad (A16), Hochformat | Apple TV |
+| Bereich | iPhone 17 | iPad (A16), quer | Apple TV |
 |---|---|---|---|
 | Titelbild | ✅ | ✅ | ✅ |
-| Level mit Bot bis zum Fest | ✅ | teilweise, bis zu den Walfängern | ✅ |
-| Umkleide | ✅ | nur Anzeige | nur Anzeige |
-| Touch: Schwimmen, Turbo, Foto, Pause | ✅ | offen | – |
-| Menü mit Tastatur | ✅ | offen | – |
-| Game Over und Ergebnis | ✅ | offen | nur Ergebnis |
-| Spielen als Marieke | ✅ | offen | offen |
+| Level mit Bot bis zum Fest | ✅ | ✅ | ✅ |
+| Umkleide | ✅ | nur Anzeige | ✅ mit simulierter Fernbedienung |
+| Pause | ✅ | offen | ✅ |
+| Schwimmen von Hand | ✅ Touch | ✅ Touch | offen |
+| Foto von Hand | ✅ Touch | offen | ✅ |
+| Game Over | ✅ | ✅ | offen |
+| Ergebnis | ✅ | ✅ | ✅ |
+| Zurück-Taste am Titelbild verlässt die App | – | – | ✅ |
+| Bleibt quer beim Drehen | – | ✅ | – |
+
+Alle Simulatoren liefen mit der 27er-Generation. Auf 26 ist nichts getestet.
 
 ## 3. Was du auf echten Geräten prüfen solltest
 

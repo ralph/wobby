@@ -70,6 +70,8 @@ public struct GameWorld: Sendable {
         static let dashSpeed = 740.0
         static let dashDuration = 0.28
         static let dashCooldown = 0.9
+        /// How long after a dash its speed still carries the seal out of the water.
+        static let dashSwing = 0.4
         static let gravity = 1300.0
         static let safeTimeAfterHit = 2.0
         static let tangledTime = 1.2
@@ -258,8 +260,9 @@ public struct GameWorld: Sendable {
         if position.x > level.length - radius { position.x = level.length - radius; velocity.x = min(velocity.x, 0) }
         if position.y < Level.seabedY + radius { position.y = Level.seabedY + radius; velocity.y = max(velocity.y, 0) }
         if position.y > Level.topY { position.y = Level.topY; velocity.y = min(velocity.y, 0) }
-        // Without a dash the seal only peeks out of the water.
-        if cameFromWater, position.y > Level.surfaceY, velocity.y < Rules.dashSpeed * 0.5 {
+        // Without a dash the seal only peeks out of the water. Speed alone does not tell, a star makes fast too.
+        let hasSwing = velocity.y >= Rules.dashSpeed * 0.5 && time < dashUntil + Rules.dashSwing
+        if cameFromWater, position.y > Level.surfaceY, !hasSwing {
             position.y = Level.surfaceY
             velocity.y = min(velocity.y, 0)
         }

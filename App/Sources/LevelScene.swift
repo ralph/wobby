@@ -50,7 +50,7 @@ final class LevelScene: GameScene {
         stage.addChild(seal)
         companion.wear(game.progress.wardrobe.outfit(of: companion.seal))
         companion.zPosition = Layer.companion
-        companion.position = CGPoint(x: seal.position.x - 180, y: seal.position.y + 60)
+        companion.position = CGPoint(x: seal.position.x - 190, y: seal.position.y + 55)
         stage.addChild(companion)
         shield.zPosition = Layer.effects
         shield.isHidden = true
@@ -186,7 +186,7 @@ final class LevelScene: GameScene {
             seal.show(.ouch, for: 2)
             sound.play(.sleep)
         case .respawned:
-            companion.position = CGPoint(x: world.position.x - 180, y: world.position.y)
+            companion.position = CGPoint(x: world.position.x - 190, y: world.position.y + 55)
             seal.show(.happy, for: 1)
         case .gameOver:
             sound.play(.sleep)
