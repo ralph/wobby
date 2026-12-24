@@ -37,9 +37,10 @@ Ein eigenes, kleines Fokus-System bedient Touch, Controller und Fernbedienung gl
 ## 9. Gefahren sind lustig, nicht grausam
 Der Walfänger wird fotografiert und haut ab. Haie sind mürrisch, nicht blutrünstig.
 
-## 10. Schreibweise „Marieke“
-In den Vorgaben standen „Marieke“ und „Marike“. Der Name steht an genau einer Stelle im Code
-(`SealCharacter.displayName`) und ist schnell geändert.
+## 10. Aussehen der beiden Heldinnen
+Beide Robben haben ein festes Aussehen, das sofort unterscheidbar ist:
+- **Wobby**: cremeweißes Wuschelfell, Locken auf der Stirn, große schokobraune Nase, kleine Knopfaugen
+- **Marieke**: silbergraues Gesicht, cremegoldenes Babyfell, riesige schwarze Augen, lange Schnurrhaare
 
 ## Ideen für später
 Zu zweit spielen mit zwei Controllern · vorgelesene Texte · weitere Level · Müll einsammeln für Karlo
