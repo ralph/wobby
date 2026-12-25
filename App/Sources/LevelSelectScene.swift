@@ -6,6 +6,7 @@ final class LevelSelectScene: GameScene {
     private let water = SKSpriteNode(texture: .art("bg_far"))
     private let heading = FriendlyLabel("Wohin schwimmen wir?", size: 60, color: Palette.sun)
     private let hint = FriendlyLabel("", size: 30, color: Palette.cream)
+    private let shelf = SKNode()
     private var cards: [MenuButton] = []
 
     private static let cardSize = CGSize(width: 500, height: 420)
@@ -20,7 +21,8 @@ final class LevelSelectScene: GameScene {
         addChild(heading)
         addChild(hint)
         cards = LevelID.allCases.map(card)
-        cards.forEach(addChild)
+        cards.forEach(shelf.addChild)
+        addChild(shelf)
         addChild(backButton)
         // The newest level is the one most likely wanted.
         let newest = LevelID.allCases.lastIndex(where: game.progress.isOpen) ?? 0
@@ -70,13 +72,16 @@ final class LevelSelectScene: GameScene {
     override func layout() {
         water.setScale(coveringScale(for: .art("bg_far")))
         heading.position = CGPoint(x: 0, y: safeFrame.maxY - 40)
+        backButton.position = CGPoint(x: 0, y: max(-268, safeFrame.minY + 45))
+        hint.position = CGPoint(x: 0, y: backButton.position.y + 72)
         for (index, card) in cards.enumerated() {
-            card.position = CGPoint(
-                x: (CGFloat(index) - CGFloat(cards.count - 1) / 2) * (Self.cardSize.width + 50), y: 55
-            )
+            card.position.x = (CGFloat(index) - CGFloat(cards.count - 1) / 2) * (Self.cardSize.width + 50)
         }
-        hint.position = CGPoint(x: 0, y: -188)
-        backButton.position = CGPoint(x: 0, y: -268)
+        // The cards take the room between heading and hint, even when the focused one grows.
+        let top = heading.position.y - 38
+        let bottom = hint.position.y + 22
+        shelf.position = CGPoint(x: 0, y: (top + bottom) / 2)
+        shelf.setScale(min(1, (top - bottom) / (Self.cardSize.height * 1.09)))
     }
 
     override func update(deltaTime: TimeInterval, input: InputReader.Frame) {

@@ -20,7 +20,7 @@ Alles im Simulator, nichts auf einem echten Gerät.
 | Titelbild | ✅ | ✅ | ✅ |
 | Level 1 mit Bot bis zum Fest | ✅ | ✅ | ✅ |
 | Nachtlevel mit Bot bis zum Laternenfest | ✅ | nur Anfang | ✅ |
-| Levelauswahl, auch mit geschlossenem Nachtlevel | ✅ Touch | nur Anzeige | offen |
+| Levelauswahl, auch mit geschlossenem Nachtlevel | ✅ Touch | nur Anzeige | ✅ mit simulierter Fernbedienung |
 | Umkleide | ✅ | nur Anzeige | ✅ mit simulierter Fernbedienung |
 | Pause | ✅ | offen | ✅ |
 | Schwimmen von Hand | ✅ Touch | ✅ Touch | offen |
