@@ -29,7 +29,7 @@ unter `settings: base:` mit `DEVELOPMENT_TEAM: <deine Team-ID>`.
 | Tastatur | Pfeile, WASD | Leertaste, Return | F | Esc, P |
 
 ## Aufbau
-- `WobbyCore`: alle Spielregeln und das Level, ohne Grafik. Tests: `swift test --package-path WobbyCore`
+- `WobbyCore`: alle Spielregeln und die Level, ohne Grafik. Tests: `swift test --package-path WobbyCore`
 - `App/Sources`: Darstellung mit SpriteKit, Eingabe, Ton
 - `App/Tools`: `make_art.sh` baut aus den Bildern in `Art/` den Grafikkatalog, `make_audio.py` berechnet alle Töne
 
@@ -40,6 +40,8 @@ Startargumente, nur in Debug-Builds (Xcode: *Edit Scheme → Run → Arguments*)
 |---|---|
 | `-autopilot YES` | der Bot spielt |
 | `-screen level` | direkt ins Level |
+| `-level lanternNight` | Nachtlevel statt Level 1, zusammen mit `-screen level` |
+| `-screen levels` | direkt zur Levelauswahl |
 | `-startX 7300` | weiter hinten im Level beginnen |
 | `-lives 1` | mit weniger Leben beginnen |
 | `-screen wardrobe -allAccessories YES` | Umkleide mit allem Schmuck |

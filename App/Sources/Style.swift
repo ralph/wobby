@@ -17,6 +17,8 @@ enum Palette {
     /// Multiplied with paintings of daylight scenery to make them nightly.
     static let moonlight = UIColor(red: 0.38, green: 0.46, blue: 0.86, alpha: 1)
     static let glow = UIColor(red: 0.50, green: 1.00, blue: 0.85, alpha: 1)
+    static let aurora = UIColor(red: 0.10, green: 0.85, blue: 0.35, alpha: 1)
+    static let auroraHigh = UIColor(red: 0.45, green: 0.25, blue: 0.80, alpha: 1)
     static let lamp = UIColor(red: 1.00, green: 0.86, blue: 0.50, alpha: 1)
     static let sea = UIColor(red: 0.10, green: 0.62, blue: 0.72, alpha: 1)
 }

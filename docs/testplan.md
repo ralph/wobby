@@ -1,6 +1,6 @@
 # Testplan
 
-Stand: 24.12.2026
+Stand: 25.12.2026
 
 ## 1. Automatische Tests
 
@@ -8,8 +8,8 @@ Stand: 24.12.2026
 swift test --package-path WobbyCore
 ```
 
-35 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide und die Leveldaten.
-Der wichtigste lässt einen Bot das ganze Level durchschwimmen. Er schlägt fehl, wenn das Level nicht mehr schaffbar ist.
+43 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide und die Leveldaten.
+Der wichtigste lässt einen Bot jedes Level durchschwimmen. Er schlägt fehl, wenn eines nicht mehr schaffbar ist.
 
 ## 2. Was bereits getestet ist
 
@@ -18,7 +18,9 @@ Alles im Simulator, nichts auf einem echten Gerät.
 | Bereich | iPhone 17 | iPad (A16), quer | Apple TV |
 |---|---|---|---|
 | Titelbild | ✅ | ✅ | ✅ |
-| Level mit Bot bis zum Fest | ✅ | ✅ | ✅ |
+| Level 1 mit Bot bis zum Fest | ✅ | ✅ | ✅ |
+| Nachtlevel mit Bot bis zum Laternenfest | ✅ | nur Anfang | ✅ |
+| Levelauswahl, auch mit geschlossenem Nachtlevel | ✅ Touch | nur Anzeige | offen |
 | Umkleide | ✅ | nur Anzeige | ✅ mit simulierter Fernbedienung |
 | Pause | ✅ | offen | ✅ |
 | Schwimmen von Hand | ✅ Touch | ✅ Touch | offen |
@@ -35,6 +37,8 @@ Alle Simulatoren liefen mit der 27er-Generation. Auf 26 ist nichts getestet.
 Bitte in dieser Reihenfolge. Die ersten drei Punkte konnte der Simulator nicht beantworten.
 
 ### Apple TV mit Controller
+- [ ] Analogstick: Schräg nach oben oder unten schwimmen und den Stick loslassen, die Robbe dreht sich **nicht** um
+- [ ] Analogstick nach links: Sie dreht sich ohne spürbare Verzögerung um
 - [ ] Controller koppeln, App starten: Steuerkreuz und Stick bewegen die Auswahl um **genau einen** Knopf
 - [ ] A bestätigt, im Spiel gibt A den Turbo, X das Foto
 - [ ] Menü-Taste: im Spiel Pause, im Titelbild verlässt sie die App
@@ -57,6 +61,13 @@ Bitte in dieser Reihenfolge. Die ersten drei Punkte konnte der Simulator nicht b
 - [ ] Bleibt quer, auch wenn man es hochkant hält; verkleinertes Fenster
 - [ ] App in ein kleines Fenster ziehen
 
+### Nachtlevel
+- [ ] Auf dem Fernseher bei Tageslicht und abends: Ist genug zu erkennen, vor allem im Laternengrund?
+- [ ] Läuft es flüssig? Dunkelheit und Lichter kosten mehr Rechenleistung als Level 1
+- [ ] Der Kamerablitz ist hell, aber nicht unangenehm
+- [ ] Gefahren sind immer rechtzeitig zu sehen
+- [ ] Nach einem Update von der ersten Version sind Schmuck und Rekord noch da, und das Nachtlevel ist offen, wenn Level 1 geschafft war
+
 ### Alle Geräte
 - [ ] Schmuck finden, App beenden, neu starten: Schmuck, Outfit und Rekord sind noch da
 - [ ] Level schaffen, „Nochmal!“ drücken: beginnt bei null, Schmuck bleibt
@@ -67,6 +78,7 @@ Am besten zuschauen und nichts erklären.
 - [ ] Schaffen sie den Sprung über das erste Netz?
 - [ ] Wie oft verlieren sie ein Leben, und wo?
 - [ ] Finden sie die Kamera, und fotografieren sie den Walfänger von selbst?
+- [ ] Ist das Nachtlevel gemütlich oder gruselig?
 - [ ] Wollen sie noch einmal spielen?
 
 Ist es zu schwer oder zu leicht: Die Werte stehen gesammelt in `GameWorld.Rules`.

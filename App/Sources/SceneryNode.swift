@@ -98,18 +98,16 @@ final class SceneryNode: SKNode {
         [shine, moon].forEach(sky.addChild)
 
         let aurora = SKNode()
-        let colors = [Palette.glow, UIColor(red: 0.55, green: 0.55, blue: 1, alpha: 1), Palette.glow]
-        for (index, color) in colors.enumerated() {
-            for step in 0..<9 {
-                let curtain = SKSpriteNode.glow(color, size: 340, alpha: 0.6)
-                curtain.yScale *= 1.5
-                curtain.position = CGPoint(
-                    x: CGFloat(step) * 210 - 840, y: 260 + CGFloat(index) * 110 + sin(CGFloat(step + index * 2)) * 50
-                )
-                curtain.run(.sequence([
-                    .wait(forDuration: Double(step) * 0.3), .bob(by: 34, duration: 2.4 + Double(index) * 0.5),
+        // Two waving curtains made of narrow, tall lights. The lower one is visible even while swimming.
+        for (color, height) in [(Palette.aurora, 190.0), (Palette.auroraHigh, 400)] {
+            for step in 0..<34 {
+                let ray = SKSpriteNode.glow(color, size: 1, alpha: 0.5)
+                ray.size = CGSize(width: 170, height: .random(in: 300...460, using: &random))
+                ray.position = CGPoint(x: Double(step) * 60 - 1000, y: height + sin(Double(step) * 0.42 + height) * 55)
+                ray.run(.sequence([
+                    .wait(forDuration: Double(step) * 0.16), .bob(by: 42, duration: 2.6),
                 ]))
-                aurora.addChild(curtain)
+                aurora.addChild(ray)
             }
         }
         aurora.zPosition = 0.4
