@@ -46,7 +46,7 @@ final class InputReader {
         for controller in GCController.controllers() {
             if let pad = controller.extendedGamepad {
                 watchMenuButton(pad.buttonMenu)
-                read(stick: pad.leftThumbstick, into: &frame, held: &now)
+                read(stick: pad.leftThumbstick, isAnalog: true, into: &frame, held: &now)
                 read(stick: pad.dpad, into: &frame, held: &now)
                 if pad.buttonA.isPressed || pad.rightTrigger.isPressed { now.insert(.dash) }
                 if pad.buttonX.isPressed || pad.buttonY.isPressed || pad.buttonB.isPressed { now.insert(.photo) }
@@ -83,10 +83,12 @@ final class InputReader {
         }
     }
 
-    private func read(stick: GCControllerDirectionPad, into frame: inout Frame, held: inout Set<Button>) {
+    private func read(
+        stick: GCControllerDirectionPad, isAnalog: Bool = false, into frame: inout Frame, held: inout Set<Button>
+    ) {
         let value = Vec2(Double(stick.xAxis.value), Double(stick.yAxis.value))
         guard value.length > 0.2 else { return }
-        frame.move = value.limited(to: 1)
+        frame.move = (isAnalog ? value.steadied : value).limited(to: 1)
         isTouchInUse = false
         // Menus know no diagonals, so only the stronger direction counts as a button.
         if abs(value.x) >= abs(value.y) {

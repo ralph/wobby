@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import WobbyCore
 
@@ -37,6 +38,48 @@ private func hazard(_ kind: HazardKind, at position: Vec2, whaler: Int? = nil) -
         var world = GameWorld(level: emptyLevel())
         run(&world, seconds: 0.2, move: Vec2(-1, 0))
         #expect(!world.facesRight)
+    }
+
+    @Test func doesNotTurnAroundWhenAStickIsSlightlyOff() {
+        var world = GameWorld(level: emptyLevel())
+        run(&world, seconds: 1, move: Vec2(-0.3, 0.95))
+        run(&world, seconds: 1, move: Vec2(-0.3, -0.95))
+        run(&world, seconds: 1, move: Vec2(-0.25, 0))
+        #expect(world.facesRight)
+    }
+
+    @Test func doesNotTurnAroundWhenAStickSpringsBack() {
+        var world = GameWorld(level: emptyLevel())
+        run(&world, seconds: 1, move: Vec2(1, 0))
+        run(&world, seconds: 0.05, move: Vec2(-0.6, 0))
+        run(&world, seconds: 0.5)
+        run(&world, seconds: 0.05, move: Vec2(-0.6, 0))
+        #expect(world.facesRight)
+    }
+
+    @Test func turnsAroundQuicklyOnPurpose() {
+        for direction in [Vec2(-1, 0), Vec2(-0.7, 0.7), Vec2(-0.5, 0)] {
+            var world = GameWorld(level: emptyLevel())
+            run(&world, seconds: 0.12, move: direction)
+            #expect(!world.facesRight)
+        }
+    }
+
+    @Test func steadyingAStickKeepsStraightLinesStraight() {
+        #expect(Vec2(0.95, 0.15).steadied == Vec2(Vec2(0.95, 0.15).length, 0))
+        #expect(Vec2(-0.1, -0.9).steadied.x == 0)
+        #expect(Vec2.zero.steadied == .zero)
+        // Diagonals stay diagonal, and nothing jumps at the edge of the straight range.
+        let diagonal = Vec2(0.6, -0.6).steadied
+        #expect(abs(diagonal.x - 0.6) < 0.001 && abs(diagonal.y + 0.6) < 0.001)
+        var last = Vec2(1, 0).steadied
+        for degree in 1...360 {
+            let angle = Double(degree) * .pi / 180
+            let next = Vec2(cos(angle), sin(angle)).steadied
+            #expect(next.distance(to: last) < 0.04)
+            #expect(abs(next.length - 1) < 0.001)
+            last = next
+        }
     }
 
     @Test func onlyPeeksOutOfTheWaterWithoutDash() {

@@ -73,6 +73,7 @@ public struct GameWorld: Sendable {
         /// How long after a dash its speed still carries the seal out of the water.
         static let dashSwing = 0.4
         static let gravity = 1300.0
+        static let turnDelay = 0.07
         static let safeTimeAfterHit = 2.0
         static let tangledTime = 1.2
         static let starTime = 6.0
@@ -109,6 +110,7 @@ public struct GameWorld: Sendable {
     private var tangledUntil = 0.0
     private var dashUntil = 0.0
     private var nextDash = 0.0
+    private var wantsToTurnSince: Double?
 
     public init(level: Level, wardrobe: Wardrobe = Wardrobe(), lives: Int = Rules.startLives) {
         self.level = level
@@ -193,7 +195,7 @@ public struct GameWorld: Sendable {
     private mutating func move(_ dt: Double, input: PlayerInput, events: inout [GameEvent]) {
         let wish = input.move.limited(to: 1)
         let wasAboveSurface = position.y > Level.surfaceY
-        if abs(wish.x) > 0.15 { facesRight = wish.x > 0 }
+        turnAround(towards: wish)
 
         if input.dash, time >= nextDash, !isInAir, !isTangled {
             startDash(towards: wish)
@@ -224,6 +226,19 @@ public struct GameWorld: Sendable {
 
         let isAboveSurface = position.y > Level.surfaceY
         if isAboveSurface != wasAboveSurface { events.append(isAboveSurface ? .leftWater : .enteredWater) }
+    }
+
+    /// Turning swings the camera and the friend around too, so the player has to mean it: clearly sideways,
+    /// and longer than a stick needs to spring back to its centre.
+    private mutating func turnAround(towards wish: Vec2) {
+        let isMeant = abs(wish.x) > 0.35 && abs(wish.x) > abs(wish.y) * 0.5 && (wish.x > 0) != facesRight
+        guard isMeant else { return wantsToTurnSince = nil }
+        let since = wantsToTurnSince ?? time
+        wantsToTurnSince = since
+        if time - since >= Rules.turnDelay {
+            facesRight.toggle()
+            wantsToTurnSince = nil
+        }
     }
 
     private mutating func startDash(towards wish: Vec2) {
@@ -381,6 +396,7 @@ public struct GameWorld: Sendable {
         position = checkpoint.map { level.checkpoints[$0] } ?? level.start
         velocity = .zero
         facesRight = true
+        wantsToTurnSince = nil
         isGrounded = false
         dashUntil = 0
         tangledUntil = 0
