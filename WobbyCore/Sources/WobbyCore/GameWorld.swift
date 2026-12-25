@@ -137,6 +137,11 @@ public struct GameWorld: Sendable {
         hazard.whaler.map { !chasedWhalers.contains($0) } ?? true
     }
 
+    /// False for what was collected already, and for spare cameras once there is one.
+    public func isAvailable(_ collectible: Int) -> Bool {
+        !collected.contains(collectible) && !(hasCamera && level.collectibles[collectible].kind == .camera)
+    }
+
     public func isPresent(_ friend: Friend) -> Bool {
         friend.appearsAfterWhaler.map(chasedWhalers.contains) ?? true
     }
@@ -291,7 +296,7 @@ public struct GameWorld: Sendable {
 
     private mutating func collect(_ events: inout [GameEvent]) {
         for (index, item) in level.collectibles.enumerated()
-        where abs(item.position.x - position.x) < Rules.pickupRadius && !collected.contains(index) {
+        where abs(item.position.x - position.x) < Rules.pickupRadius && isAvailable(index) {
             guard item.position.distance(to: position) < Rules.pickupRadius else { continue }
             collected.insert(index)
             events.append(.collected(item.kind, at: item.position))

@@ -32,7 +32,7 @@ public struct AutoPilot: Sendable {
         let treasures = world.level.collectibles.enumerated().filter { index, item in
             item.position.x > world.position.x - 250
                 && item.position.x < world.position.x + 1500
-                && !world.collected.contains(index)
+                && world.isAvailable(index)
         }
         let rated = Self.moves.map { (move: $0, value: rate($0, in: world, treasures: treasures)) }
         plan = rated.max { $0.value < $1.value }?.move ?? PlayerInput(move: Vec2(1, 0))
