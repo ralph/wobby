@@ -15,7 +15,7 @@ public enum SealCharacter: String, Codable, CaseIterable, Sendable {
 public enum Slot: Sendable { case head, eyes, neck, flipper, waist }
 
 public enum Accessory: String, Codable, CaseIterable, Sendable {
-    case crown, bow, flowerWreath, sailorHat
+    case crown, bow, flowerWreath, sailorHat, headlamp
     case sunglasses, heartGlasses
     case pearlNecklace, shellNecklace, scarf
     case rainbowBracelet, sparkleBracelet
@@ -23,7 +23,7 @@ public enum Accessory: String, Codable, CaseIterable, Sendable {
 
     public var slot: Slot {
         switch self {
-        case .crown, .bow, .flowerWreath, .sailorHat: .head
+        case .crown, .bow, .flowerWreath, .sailorHat, .headlamp: .head
         case .sunglasses, .heartGlasses: .eyes
         case .pearlNecklace, .shellNecklace, .scarf: .neck
         case .rainbowBracelet, .sparkleBracelet: .flipper
@@ -37,6 +37,7 @@ public enum Accessory: String, Codable, CaseIterable, Sendable {
         case .bow: "Schleife"
         case .flowerWreath: "Blumenkranz"
         case .sailorHat: "Matrosenmütze"
+        case .headlamp: "Stirnlampe"
         case .sunglasses: "Sonnenbrille"
         case .heartGlasses: "Herzbrille"
         case .pearlNecklace: "Perlenkette"

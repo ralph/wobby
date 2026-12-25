@@ -173,6 +173,14 @@ private func hazard(_ kind: HazardKind, at position: Vec2, whaler: Int? = nil) -
         #expect(world.lives == GameWorld.Rules.startLives + 1)
     }
 
+    @Test func planktonGlowsForAWhile() {
+        var world = GameWorld(level: emptyLevel { $0.add(.plankton, 500, 480) })
+        run(&world, seconds: 0.1)
+        #expect(world.isGlowing)
+        run(&world, seconds: 11)
+        #expect(!world.isGlowing)
+    }
+
     @Test func giftHoldsSomethingNew() {
         var world = GameWorld(level: emptyLevel { $0.add(.gift, 500, 480) })
         run(&world, seconds: 0.1)

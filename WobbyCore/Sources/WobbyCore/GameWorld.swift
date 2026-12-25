@@ -77,6 +77,7 @@ public struct GameWorld: Sendable {
         static let safeTimeAfterHit = 2.0
         static let tangledTime = 1.2
         static let starTime = 6.0
+        static let glowTime = 10.0
         static let restTime = 1.8
         static let photoRange = 640.0
     }
@@ -106,6 +107,7 @@ public struct GameWorld: Sendable {
     public private(set) var wardrobe: Wardrobe
 
     private var starUntil = 0.0
+    private var glowUntil = 0.0
     private var safeUntil = 0.0
     private var tangledUntil = 0.0
     private var dashUntil = 0.0
@@ -125,6 +127,8 @@ public struct GameWorld: Sendable {
     public var isRunning: Bool { phase != .gameOver && phase != .finished }
     public var isInAir: Bool { position.y > Level.surfaceY && !isGrounded }
     public var hasStar: Bool { time < starUntil }
+    /// Plankton lights up the surroundings.
+    public var isGlowing: Bool { time < glowUntil }
     public var isSafe: Bool { time < safeUntil }
     public var isTangled: Bool { time < tangledUntil }
     public var isDashing: Bool { time < dashUntil }
@@ -316,6 +320,8 @@ public struct GameWorld: Sendable {
             starUntil = time + Rules.starTime
         case .camera:
             hasCamera = true
+        case .plankton:
+            glowUntil = time + Rules.glowTime
         case .accessory(let accessory):
             find(accessory, events: &events)
         case .gift:
@@ -334,11 +340,9 @@ public struct GameWorld: Sendable {
         if wardrobe.unlock(accessory) { events.append(.accessoryFound(accessory)) }
     }
 
-    /// Holds a missing accessory, but never one that lies openly somewhere else in the level.
+    /// Holds a missing accessory, but never one that lies openly in this or another level.
     private mutating func openGift(index: Int, events: inout [GameEvent]) {
-        let onDisplay = level.collectibles.compactMap { item -> Accessory? in
-            if case .accessory(let accessory) = item.kind { accessory } else { nil }
-        }
+        let onDisplay = LevelID.allCases.reduce(level.openAccessories) { $0.union($1.level.openAccessories) }
         let missing = Accessory.allCases.filter { !wardrobe.owned.contains($0) && !onDisplay.contains($0) }
         if missing.isEmpty {
             score += Rules.giftPoints
