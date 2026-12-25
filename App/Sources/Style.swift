@@ -39,8 +39,8 @@ enum Layer {
     static let surface: CGFloat = 50
     /// Covers the whole sea at night.
     static let darkness: CGFloat = 60
-    /// What shines by itself and must be seen even in the dark.
-    static let shining: CGFloat = 61
+    /// What shines by itself and must be seen even in the dark. Leaves room for halos behind it.
+    static let shining: CGFloat = 62
     static let hud: CGFloat = 100
     static let menu: CGFloat = 200
 }
@@ -86,10 +86,13 @@ extension SKTexture {
         return texture
     }
 
+    private static func gradient(from first: UIColor, to last: UIColor) -> CGGradient? {
+        CGGradient(colorsSpace: nil, colors: [first.cgColor, last.cgColor] as CFArray, locations: nil)
+    }
+
     static func verticalGradient(_ name: String, from top: UIColor, to bottom: UIColor) -> SKTexture {
         drawn(name, size: CGSize(width: 4, height: 256)) { context in
-            let colors = [top.cgColor, bottom.cgColor] as CFArray
-            guard let gradient = CGGradient(colorsSpace: nil, colors: colors, locations: nil) else { return }
+            guard let gradient = gradient(from: top, to: bottom) else { return }
             context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
         }
     }
@@ -109,8 +112,7 @@ extension SKTexture {
     /// Soft round light, brightest in the middle.
     static var glow: SKTexture {
         drawn("glow", size: CGSize(width: 128, height: 128)) { context in
-            let colors = [UIColor(white: 1, alpha: 0.9).cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray
-            guard let gradient = CGGradient(colorsSpace: nil, colors: colors, locations: nil) else { return }
+            guard let gradient = gradient(from: UIColor(white: 1, alpha: 0.9), to: UIColor(white: 1, alpha: 0)) else { return }
             let center = CGPoint(x: 64, y: 64)
             context.drawRadialGradient(gradient, startCenter: center, startRadius: 0, endCenter: center, endRadius: 64, options: [])
         }
@@ -124,8 +126,7 @@ extension SKTexture {
             context.addLine(to: CGPoint(x: 256, y: 256))
             context.addLine(to: CGPoint(x: 0, y: 256))
             context.clip()
-            let colors = [UIColor(white: 1, alpha: 0.6).cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray
-            guard let gradient = CGGradient(colorsSpace: nil, colors: colors, locations: nil) else { return }
+            guard let gradient = gradient(from: UIColor(white: 1, alpha: 0.6), to: UIColor(white: 1, alpha: 0)) else { return }
             context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
         }
     }
@@ -142,15 +143,32 @@ extension SKTexture {
     }
 }
 
+extension SKNode {
+    /// The nodes side by side, centred.
+    static func row(of nodes: [SKNode], spacing: CGFloat) -> SKNode {
+        let row = SKNode()
+        for (index, node) in nodes.enumerated() {
+            node.position.x = (CGFloat(index) - CGFloat(nodes.count - 1) / 2) * spacing
+            row.addChild(node)
+        }
+        return row
+    }
+}
+
 extension SKSpriteNode {
     /// Light that is added to whatever lies behind it.
-    static func glow(_ color: UIColor, size: CGFloat, alpha: CGFloat = 0.6) -> SKSpriteNode {
-        let node = SKSpriteNode(texture: .glow, size: CGSize(width: size, height: size))
+    static func light(_ color: UIColor, texture: SKTexture = .glow, size: CGSize, alpha: CGFloat) -> SKSpriteNode {
+        let node = SKSpriteNode(texture: texture, size: size)
         node.color = color
         node.colorBlendFactor = 1
         node.blendMode = .add
         node.alpha = alpha
         return node
+    }
+
+    /// Round light.
+    static func glow(_ color: UIColor, size: CGFloat, alpha: CGFloat) -> SKSpriteNode {
+        light(color, size: CGSize(width: size, height: size), alpha: alpha)
     }
 
     /// A sprite with the given height or width. With both, it fits inside that box.

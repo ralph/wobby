@@ -7,7 +7,7 @@ final class LevelObjects: SKNode {
     private let level: Level
     private var collectibles: [Int: SKNode] = [:]
     private var hazards: [(hazard: Hazard, node: SKNode)] = []
-    private var boats: [(boat: Boat, node: SKNode)] = []
+    private var boats: [(boat: Boat, node: SKNode, beam: SKNode?)] = []
     private var friends: [(friend: Friend, node: SKNode)] = []
     private var speech: (friend: Int, bubble: SpeechBubble)?
     private var silenced: Set<Int> = []
@@ -47,21 +47,13 @@ final class LevelObjects: SKNode {
         case .fish(.golden): return SKSpriteNode(art: "fishGolden", height: 46)
         case .fish(.striped): return SKSpriteNode(art: "fishStriped", height: 46)
         case .fish(.glowing):
-            let node = SKNode()
-            node.addChild(SKSpriteNode.glow(Palette.glow, size: 130, alpha: 0.55))
-            let fish = SKSpriteNode(art: "fishStriped", height: 46)
-            fish.zPosition = 1
-            node.addChild(fish)
-            return node
+            return wrapped(
+                SKSpriteNode(art: "fishStriped", height: 46), light: .glow(Palette.glow, size: 130, alpha: 0.55)
+            )
         case .plankton:
-            let node = SKNode()
             let shine = SKSpriteNode.glow(Palette.glow, size: 260, alpha: 0.6)
             shine.run(.repeatForever(.sequence([.fadeAlpha(to: 0.35, duration: 0.8), .fadeAlpha(to: 0.7, duration: 0.8)])))
-            node.addChild(shine)
-            let plankton = SKSpriteNode(art: "plankton", height: 104)
-            plankton.zPosition = 1
-            node.addChild(plankton)
-            return node
+            return wrapped(SKSpriteNode(art: "plankton", height: 104), light: shine)
         case .shell: return glowing(SKSpriteNode(art: "shell", height: 62))
         case .heart: return glowing(SKSpriteNode(art: "heart", height: 62))
         case .star: return glowing(SKSpriteNode(art: "star", height: 84))
@@ -75,8 +67,7 @@ final class LevelObjects: SKNode {
 
     /// Adds twinkles, so special things catch the eye.
     private static func glowing(_ sprite: SKSpriteNode) -> SKNode {
-        let node = SKNode()
-        node.addChild(sprite)
+        let node = wrapped(sprite)
         for index in 0..<3 {
             let twinkle = SKSpriteNode(texture: .sparkle, size: CGSize(width: 26, height: 26))
             twinkle.position = CGPoint(x: [-42, 40, 8][index], y: [18, 30, -40][index])
@@ -149,9 +140,13 @@ final class LevelObjects: SKNode {
     }
 
     /// Gives room for lights next to a sprite that moves by itself.
-    private static func wrapped(_ sprite: SKSpriteNode) -> SKNode {
+    private static func wrapped(_ sprite: SKSpriteNode, light: SKSpriteNode? = nil) -> SKNode {
         let node = SKNode()
         node.addChild(sprite)
+        if let light {
+            light.zPosition = -1
+            node.addChild(light)
+        }
         return node
     }
 
@@ -184,19 +179,18 @@ final class LevelObjects: SKNode {
         node.addChild(hull)
         node.position = CGPoint(x: boat.x, y: Level.surfaceY + (isWhaler ? 55 : 5))
         node.zPosition = Layer.boats
+        var beam: SKSpriteNode?
         if level.isNight {
-            let beam = SKSpriteNode(texture: .beam, size: CGSize(width: 520, height: 720))
-            beam.name = "beam"
-            beam.anchorPoint = CGPoint(x: 0.5, y: 1)
-            beam.color = Palette.lamp
-            beam.colorBlendFactor = 1
-            beam.blendMode = .add
-            beam.alpha = 0.55
-            beam.position.y = isWhaler ? -130 : -45
-            beam.zPosition = Layer.shining - Layer.boats
-            node.addChild(beam)
+            let light = SKSpriteNode.light(
+                Palette.lamp, texture: .beam, size: CGSize(width: 520, height: 720), alpha: 0.55
+            )
+            light.anchorPoint = CGPoint(x: 0.5, y: 1)
+            light.position.y = isWhaler ? -130 : -45
+            light.zPosition = Layer.shining - Layer.boats
+            node.addChild(light)
+            beam = light
         }
-        boats.append((boat, node))
+        boats.append((boat, node, beam))
         addChild(node)
     }
 
@@ -238,7 +232,7 @@ final class LevelObjects: SKNode {
     func update(_ world: GameWorld) {
         for (hazard, node) in hazards {
             node.position = CGPoint(hazard.position(at: world.time))
-            if hazard.kind == .shark || hazard.kind == .anglerfish {
+            if case .patrol = hazard.motion {
                 node.xScale = abs(node.xScale) * (hazard.motion.movesRight(at: world.time) ? -1 : 1)
             }
         }
@@ -251,8 +245,8 @@ final class LevelObjects: SKNode {
             node.removeFromParent()
             collectibles[index] = nil
         }
-        for (boat, node) in boats {
-            node.childNode(withName: "beam")?.zRotation = 0.3 * sin(world.time * 0.7 + boat.x)
+        for (boat, _, beam) in boats {
+            beam?.zRotation = 0.3 * sin(world.time * 0.7 + boat.x)
         }
         updateSpeech(world)
     }
@@ -267,21 +261,15 @@ final class LevelObjects: SKNode {
             switch hazard.kind {
             case .jellyfish: lights.append(Light(position: node.position, radius: 210, strength: 0.8))
             case .anglerfish:
-                let place = CGPoint(x: node.position.x + Self.lantern.x * node.xScale, y: node.position.y + Self.lantern.y)
-                lights.append(Light(position: place, radius: 320, strength: 0.95))
+                lights.append(Light(position: convert(Self.lantern, from: node), radius: 320, strength: 0.95))
             default: break
             }
         }
-        for (_, node) in boats where node.parent != nil {
-            guard let beam = node.childNode(withName: "beam") else { continue }
+        for (_, node, beam) in boats where node.parent != nil {
+            guard let beam else { continue }
             for (distance, radius) in [(60.0, 150.0), (240, 190), (440, 230)] {
-                lights.append(Light(
-                    position: CGPoint(
-                        x: node.position.x + sin(beam.zRotation) * distance,
-                        y: node.position.y + beam.position.y - cos(beam.zRotation) * distance
-                    ),
-                    radius: radius, strength: 0.85
-                ))
+                let place = convert(CGPoint(x: 0, y: -distance), from: beam)
+                lights.append(Light(position: place, radius: radius, strength: 0.85))
             }
         }
         for (index, entry) in friends.enumerated() where world.isPresent(entry.friend) {
@@ -299,7 +287,7 @@ final class LevelObjects: SKNode {
 
     /// The ship flees, takes its net and propeller along, and whoever hid from it comes out.
     func chaseAway(_ whaler: Int) {
-        for (boat, node) in boats where boat.whaler == whaler {
+        for (boat, node, _) in boats where boat.whaler == whaler {
             let flee = SKAction.moveBy(x: -2200, y: 0, duration: 4)
             flee.timingMode = .easeIn
             node.run(.sequence([.moveBy(x: 0, y: 30, duration: 0.12), .moveBy(x: 0, y: -30, duration: 0.12), flee, .removeFromParent()]))

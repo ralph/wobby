@@ -8,7 +8,7 @@ Stand: 25.12.2026
 swift test --package-path WobbyCore
 ```
 
-43 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide und die Leveldaten.
+44 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide und die Leveldaten.
 Der wichtigste lässt einen Bot jedes Level durchschwimmen. Er schlägt fehl, wenn eines nicht mehr schaffbar ist.
 
 ## 2. Was bereits getestet ist

@@ -6,7 +6,7 @@ final class LevelSelectScene: GameScene {
     private let water = SKSpriteNode(texture: .art("bg_far"))
     private let heading = FriendlyLabel("Wohin schwimmen wir?", size: 60, color: Palette.sun)
     private let hint = FriendlyLabel("", size: 30, color: Palette.cream)
-    private let shelf = SKNode()
+    private var shelf = SKNode()
     private var cards: [MenuButton] = []
 
     private static let cardSize = CGSize(width: 500, height: 420)
@@ -21,7 +21,7 @@ final class LevelSelectScene: GameScene {
         addChild(heading)
         addChild(hint)
         cards = LevelID.allCases.map(card)
-        cards.forEach(shelf.addChild)
+        shelf = .row(of: cards, spacing: Self.cardSize.width + 50)
         addChild(shelf)
         addChild(backButton)
         // The newest level is the one most likely wanted.
@@ -74,9 +74,6 @@ final class LevelSelectScene: GameScene {
         heading.position = CGPoint(x: 0, y: safeFrame.maxY - 40)
         backButton.position = CGPoint(x: 0, y: max(-268, safeFrame.minY + 45))
         hint.position = CGPoint(x: 0, y: backButton.position.y + 72)
-        for (index, card) in cards.enumerated() {
-            card.position.x = (CGFloat(index) - CGFloat(cards.count - 1) / 2) * (Self.cardSize.width + 50)
-        }
         // The cards take the room between heading and hint, even when the focused one grows.
         let top = heading.position.y - 38
         let bottom = hint.position.y + 22

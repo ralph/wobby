@@ -72,7 +72,10 @@ import Testing
     }
 
     @Test func aLevelOpensAfterTheOneBefore() {
-        #expect(LevelID.wayToTheParty.previous == nil)
-        #expect(LevelID.lanternNight.previous == .wayToTheParty)
+        #expect(LevelID.wayToTheParty.isOpen(finished: []))
+        #expect(!LevelID.lanternNight.isOpen(finished: []))
+        #expect(LevelID.lanternNight.isOpen(finished: [.wayToTheParty]))
+        #expect(LevelID.wayToTheParty.next == .lanternNight)
+        #expect(LevelID.lanternNight.next == nil)
     }
 }

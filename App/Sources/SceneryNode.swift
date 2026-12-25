@@ -36,13 +36,21 @@ final class SceneryNode: SKNode {
     func follow(cameraX: CGFloat) {
         backdrop.position.x = cameraX
         nearby.follow(cameraX: cameraX)
-        sunset?.alpha = 1 - min(max((cameraX - 1200) / 2600, 0), 1)
-        aurora?.alpha = min(max((cameraX - level.goalX + 3200) / 1600, 0), 1)
+        show(sunset, alpha: 1 - min(max((cameraX - 1200) / 2600, 0), 1))
+        show(aurora, alpha: min(max((cameraX - level.goalX + 3200) / 1600, 0), 1))
         for layer in parallax {
             let shift = cameraX * layer.factor
             let tilesPassed = ((cameraX - shift) / layer.tileWidth).rounded(.down)
             layer.node.position.x = shift + tilesPassed * layer.tileWidth
         }
+    }
+
+    /// Takes an invisible part of the sky out of the scene, so that it costs nothing.
+    private func show(_ sky: SKNode?, alpha: CGFloat) {
+        guard let sky else { return }
+        sky.alpha = alpha
+        if alpha > 0, sky.parent == nil { backdrop.addChild(sky) }
+        if alpha <= 0, sky.parent != nil { sky.removeFromParent() }
     }
 
     private func addBackdrop() {
@@ -59,7 +67,6 @@ final class SceneryNode: SKNode {
     }
 
     /// Adds a sky that goes on in its upper colour as far as anyone can jump.
-    @discardableResult
     private func addSky(_ name: String, from top: UIColor, to bottom: UIColor) -> SKNode {
         let sky = SKNode()
         let low = SKSpriteNode(texture: .verticalGradient(name, from: top, to: bottom))
@@ -100,19 +107,18 @@ final class SceneryNode: SKNode {
         let aurora = SKNode()
         // Two waving curtains made of narrow, tall lights. The lower one is visible even while swimming.
         for (color, height) in [(Palette.aurora, 190.0), (Palette.auroraHigh, 400)] {
-            for step in 0..<34 {
-                let ray = SKSpriteNode.glow(color, size: 1, alpha: 0.5)
-                ray.size = CGSize(width: 170, height: .random(in: 300...460, using: &random))
-                ray.position = CGPoint(x: Double(step) * 60 - 1000, y: height + sin(Double(step) * 0.42 + height) * 55)
+            for step in 0..<22 {
+                let size = CGSize(width: 240, height: .random(in: 300...460, using: &random))
+                let ray = SKSpriteNode.light(color, size: size, alpha: 0.5)
+                ray.position = CGPoint(x: Double(step) * 94 - 1000, y: height + sin(Double(step) * 0.65 + height) * 55)
                 ray.run(.sequence([
-                    .wait(forDuration: Double(step) * 0.16), .bob(by: 42, duration: 2.6),
+                    .wait(forDuration: Double(step) * 0.25), .bob(by: 42, duration: 2.6),
                 ]))
                 aurora.addChild(ray)
             }
         }
-        aurora.zPosition = 0.4
-        aurora.alpha = 0
-        sky.addChild(aurora)
+        aurora.position.y = Level.surfaceY
+        aurora.zPosition = Layer.sky + 0.4
         self.aurora = aurora
         let sunset = addSky("skyDusk", from: Palette.dusk, to: Palette.duskLow)
         sunset.zPosition = Layer.sky + 0.6

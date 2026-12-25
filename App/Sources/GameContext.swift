@@ -49,7 +49,7 @@ struct Progress: Codable, Equatable {
     private enum OldKeys: String, CodingKey { case bestScore }
 
     func isOpen(_ level: LevelID) -> Bool {
-        level.previous.map { bestScores[$0.rawValue] != nil } ?? true
+        level.isOpen(finished: Set(bestScores.keys.compactMap(LevelID.init)))
     }
 
     static func load() -> Progress {

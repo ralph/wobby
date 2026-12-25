@@ -184,8 +184,15 @@ private func hazard(_ kind: HazardKind, at position: Vec2, whaler: Int? = nil) -
         var world = GameWorld(level: emptyLevel { $0.add(.plankton, 500, 480) })
         run(&world, seconds: 0.1)
         #expect(world.isGlowing)
+        let bright = world.lightRadius(wearing: [])
         run(&world, seconds: 11)
         #expect(!world.isGlowing)
+        #expect(world.lightRadius(wearing: []) < bright)
+    }
+
+    @Test func headlampShinesFurther() {
+        let world = GameWorld(level: emptyLevel())
+        #expect(world.lightRadius(wearing: [.headlamp]) > world.lightRadius(wearing: [.crown]))
     }
 
     @Test func giftHoldsSomethingNew() {

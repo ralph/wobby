@@ -85,6 +85,8 @@ final class LevelScene: GameScene {
         controls.layout(in: safeFrame)
         darkness?.size = size
         moveCamera(deltaTime: 100)
+        // While paused nothing else would move the lights to their new places.
+        updateLight(deltaTime: 0)
     }
 
     // MARK: Frame
@@ -165,8 +167,7 @@ final class LevelScene: GameScene {
     /// The seal always carries a little light. Plankton and the head lamp make it bigger.
     private func updateLight(deltaTime: TimeInterval) {
         guard let darkness else { return }
-        let wearsLamp = game.progress.wardrobe.outfit(of: seal.seal).contains(.headlamp)
-        let radius = (world.isGlowing ? 620.0 : 340.0) * (wearsLamp ? 1.25 : 1)
+        let radius = world.lightRadius(wearing: Set(game.progress.wardrobe.outfit(of: seal.seal)))
         lightRadius += (radius - lightRadius) * min(deltaTime * 4, 1)
         flash = max(flash - deltaTime / 2.2, 0)
         let lights = [
@@ -380,7 +381,7 @@ final class LevelScene: GameScene {
 
     private func showFinish() {
         Sound.shared.play(.win)
-        let next = LevelID.allCases.first { $0.previous == id && !game.progress.isOpen($0) }
+        let next = id.next.flatMap { game.progress.isOpen($0) ? nil : $0 }
         let isRecord = world.score > game.progress.bestScores[id.rawValue] ?? -1
         if isRecord { game.progress.bestScores[id.rawValue] = world.score }
         seal.show(.happy, for: 60)
@@ -411,7 +412,7 @@ final class LevelScene: GameScene {
         if let next { detail += "\nNeues Level: \(next.displayName)!" }
         // Three narrow buttons side by side keep the tall result card on every screen.
         let small = CGSize(width: 250, height: 88)
-        showOverlay(title: id == .lanternNight ? "Das Laternenfest beginnt!" : "Das Fest kann beginnen!", detail: detail, medals: world.rating, buttonsInRow: true, buttons: [
+        showOverlay(title: id.finishTitle, detail: detail, medals: world.rating, buttonsInRow: true, buttons: [
             MenuButton("Umkleide", color: Palette.sun, size: small) { [unowned self] in
                 game.present(WardrobeScene(game: game))
             },
@@ -450,7 +451,7 @@ final class LevelScene: GameScene {
             parts.append((label, label.frame.height + 30))
         }
         if buttonsInRow {
-            parts.append((row(of: buttons, spacing: 270), 110))
+            parts.append((.row(of: buttons, spacing: 270), 110))
         } else {
             parts += buttons.map { ($0, 104) }
         }
@@ -473,18 +474,9 @@ final class LevelScene: GameScene {
         menu.set(buttons)
     }
 
-    private func row(of nodes: [SKNode], spacing: CGFloat) -> SKNode {
-        let row = SKNode()
-        for (index, node) in nodes.enumerated() {
-            node.position.x = (CGFloat(index) - CGFloat(nodes.count - 1) / 2) * spacing
-            row.addChild(node)
-        }
-        return row
-    }
-
     /// Three medals, of which the earned ones pop up one after the other.
     private func medalRow(_ earned: Int) -> SKNode {
-        row(of: (0..<3).map { index in
+        .row(of: (0..<3).map { index in
             let medal = SKSpriteNode(art: "medal", height: 110)
             medal.isSilhouette = index >= earned
             if index < earned {

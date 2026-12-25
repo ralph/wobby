@@ -16,11 +16,19 @@ public enum LevelID: String, CaseIterable, Sendable {
         }
     }
 
-    /// The level that has to be finished first.
-    public var previous: LevelID? {
+    /// What the result card says at the party.
+    public var finishTitle: String {
         switch self {
-        case .wayToTheParty: nil
-        case .lanternNight: .wayToTheParty
+        case .wayToTheParty: "Das Fest kann beginnen!"
+        case .lanternNight: "Das Laternenfest beginnt!"
         }
     }
+
+    /// The level that has to be finished first.
+    public var previous: LevelID? { Self.allCases.last { $0.number < number } }
+    public var next: LevelID? { Self.allCases.first { $0.number > number } }
+
+    public func isOpen(finished: Set<LevelID>) -> Bool { previous.map(finished.contains) ?? true }
+
+    private var number: Int { Self.allCases.firstIndex(of: self) ?? 0 }
 }

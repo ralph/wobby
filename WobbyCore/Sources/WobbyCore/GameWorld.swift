@@ -78,6 +78,10 @@ public struct GameWorld: Sendable {
         static let tangledTime = 1.2
         static let starTime = 6.0
         static let glowTime = 10.0
+        /// How far the seal's own light reaches at night, and with plankton.
+        static let lightRadius = 340.0
+        static let glowingLightRadius = 620.0
+        static let headlampFactor = 1.25
         static let restTime = 1.8
         static let photoRange = 640.0
     }
@@ -129,6 +133,13 @@ public struct GameWorld: Sendable {
     public var hasStar: Bool { time < starUntil }
     /// Plankton lights up the surroundings.
     public var isGlowing: Bool { time < glowUntil }
+
+    /// How far the seal can see in the dark.
+    public func lightRadius(wearing outfit: Set<Accessory>) -> Double {
+        (isGlowing ? Rules.glowingLightRadius : Rules.lightRadius)
+            * (outfit.contains(.headlamp) ? Rules.headlampFactor : 1)
+    }
+
     public var isSafe: Bool { time < safeUntil }
     public var isTangled: Bool { time < tangledUntil }
     public var isDashing: Bool { time < dashUntil }

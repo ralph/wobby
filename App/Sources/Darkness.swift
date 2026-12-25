@@ -24,7 +24,7 @@ final class Darkness: SKSpriteNode {
         super.init(texture: nil, color: .black, size: .zero)
         let holes = lights.map { light in
             let name = light.name
-            return "dark *= 1.0 - \(name).w * (1.0 - smoothstep(\(name).z * 0.3, max(\(name).z, 0.001), "
+            return "if (\(name).w > 0.0) dark *= 1.0 - \(name).w * (1.0 - smoothstep(\(name).z * 0.3, max(\(name).z, 0.001), "
                 + "distance(place, \(name).xy)));"
         }
         let source = """
