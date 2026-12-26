@@ -4,7 +4,7 @@ import AVFoundation
 final class Sound {
     nonisolated enum Effect: String, CaseIterable {
         case fish, shell, treasure, heal, life, power, hurt, pop, sleep, dash, splash
-        case camera, checkpoint, talk, whale, tap, win
+        case camera, checkpoint, talk, whale, bark, tap, win
     }
 
     static let shared = Sound()

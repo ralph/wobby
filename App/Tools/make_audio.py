@@ -156,6 +156,10 @@ SOUNDS = {
     "checkpoint": lambda: melody(["C5", "F5", "A5", "C6"], 0.1, 0.5),
     "talk": lambda: layered(0.4, (sweep(420, 560, 0.1, 10), 0, 0.5), (sweep(520, 380, 0.13, 10), 0.13, 0.5)),
     "whale": lambda: layered(2.2, (sweep(170, 330, 1.1, 1.2, 0.015), 0, 0.6), (sweep(330, 190, 1.1, 1.4, 0.015), 1.0, 0.45)),
+    "bark": lambda: layered(0.6, *(
+        (sound, at, gain) for at in (0, 0.22)
+        for sound, gain in ((sweep(620, 300, 0.13, 14), 0.6), (sweep(1240, 640, 0.1, 18), 0.25), (noise(0.09, 30, 0.5), 0.5))
+    )),
     "tap": lambda: melody(["G5"], 0.05, 0.5),
     "win": lambda: melody(["C5", "C5", "C5", "G5", None, "E5", "G5", "C6", "E6", None, "C6"], 0.13, 0.55),
 }

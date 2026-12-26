@@ -9,7 +9,7 @@ final class LevelObjects: SKNode {
     private var hazards: [(hazard: Hazard, node: SKNode)] = []
     private var boats: [(boat: Boat, node: SKNode, beam: SKNode?)] = []
     private var friends: [(friend: Friend, node: SKNode)] = []
-    private var speech: (friend: Int, bubble: SpeechBubble)?
+    private var speech: (friend: Int, line: String, bubble: SpeechBubble)?
     private var silenced: Set<Int> = []
 
     init(level: Level) {
@@ -62,6 +62,7 @@ final class LevelObjects: SKNode {
         case .shield: return SKSpriteNode(texture: .bubble, size: CGSize(width: 90, height: 90))
         case .accessory(let accessory):
             return glowing(SKSpriteNode(art: accessory.iconName, height: 90, width: 90))
+        case .ball: return glowing(SKSpriteNode(art: "ball", height: 72))
         }
     }
 
@@ -89,6 +90,10 @@ final class LevelObjects: SKNode {
         case .plasticBag, .sixPackRing, .bottle, .crispPacket:
             let sprite = SKSpriteNode(art: hazard.kind.rawValue, height: 104)
             sprite.run(.wobble(by: 0.25, duration: 1.7))
+            return sprite
+        case .gelato, .coffeeCup:
+            let sprite = SKSpriteNode(art: hazard.kind.rawValue, height: 96)
+            sprite.run(.wobble(by: 0.35, duration: 1.1))
             return sprite
         case .shark:
             let shark = SKSpriteNode(art: "shark", width: 260)
@@ -122,8 +127,9 @@ final class LevelObjects: SKNode {
             net.run(.wobble(by: 0.02, duration: 1.9))
             return net
         case .propeller:
+            guard case .circle(let radius) = hazard.shape else { return SKNode() }
             let node = SKNode()
-            let wheel = SKSpriteNode(art: "propeller", height: 104)
+            let wheel = SKSpriteNode(art: "propeller", height: radius * 2.6)
             wheel.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 0.5)))
             // Squeezed, because the propeller is seen almost from the side.
             let perspective = SKNode()
@@ -172,12 +178,20 @@ final class LevelObjects: SKNode {
     private static let lantern = CGPoint(x: -105, y: 26)
 
     private func addBoat(_ boat: Boat) {
-        let isWhaler = boat.whaler != nil
+        // `lift` raises the middle of the picture above the surface, as far as the boat swims.
+        let (width, lift): (CGFloat, CGFloat) = switch boat.kind {
+        case .motorboat: (300, 5)
+        case .whaler: (560, 55)
+        case .vaporetto: (560, 65)
+        case .tourBoat: (520, 65)
+        case .ferry: (900, 120)
+        case .speedboat: (330, 40)
+        }
         let node = SKNode()
-        let hull = SKSpriteNode(art: isWhaler ? "whaler" : "motorboat", width: isWhaler ? 560 : 300)
+        let hull = SKSpriteNode(art: boat.kind.rawValue, width: width)
         hull.run(.wobble(by: 0.015, duration: 1.5))
         node.addChild(hull)
-        node.position = CGPoint(x: boat.x, y: Level.surfaceY + (isWhaler ? 55 : 5))
+        node.position = CGPoint(x: boat.origin, y: Level.surfaceY + lift)
         node.zPosition = Layer.boats
         var beam: SKSpriteNode?
         if level.isNight {
@@ -185,7 +199,7 @@ final class LevelObjects: SKNode {
                 Palette.lamp, texture: .beam, size: CGSize(width: 520, height: 720), alpha: 0.55
             )
             light.anchorPoint = CGPoint(x: 0.5, y: 1)
-            light.position.y = isWhaler ? -130 : -45
+            light.position.y = boat.kind == .whaler ? -130 : -45
             light.zPosition = Layer.shining - Layer.boats
             node.addChild(light)
             beam = light
@@ -197,8 +211,18 @@ final class LevelObjects: SKNode {
     private func addSolid(_ solid: Solid) {
         let sprite = SKSpriteNode(texture: .art(solid.kind.rawValue))
         let half = solid.box.half
-        sprite.size = CGSize(width: half.x * 2 + 40, height: half.y * 2 + 24)
         sprite.position = CGPoint(solid.box.center)
+        switch solid.kind {
+        case .floe, .rock, .stones:
+            sprite.size = CGSize(width: half.x * 2 + 40, height: half.y * 2 + 24)
+        case .pole, .column:
+            sprite.setScale((half.y * 2 + 24) / sprite.size.height)
+        case .gondola:
+            // Bow and gondolier stick out of the part to lie on.
+            sprite.setScale(470 / sprite.size.width)
+            sprite.position.x += 45
+            sprite.position.y += 84
+        }
         sprite.zPosition = Layer.things
         addChild(sprite)
     }
@@ -209,6 +233,7 @@ final class LevelObjects: SKNode {
         case .tilda: 190
         case .karlo: 170
         case .walfried: 330
+        case .dog: 150
         }
         let node = SKNode()
         let sprite = SKSpriteNode(art: friend.kind.rawValue, height: height)
@@ -222,7 +247,7 @@ final class LevelObjects: SKNode {
         }
         node.position = CGPoint(friend.position)
         node.zPosition = Layer.things - 1
-        node.alpha = friend.appearsAfterWhaler == nil ? 1 : 0
+        node.alpha = friend.appearsAfterCulprit == nil ? 1 : 0
         friends.append((friend, node))
         addChild(node)
     }
@@ -232,9 +257,20 @@ final class LevelObjects: SKNode {
     func update(_ world: GameWorld) {
         for (hazard, node) in hazards {
             node.position = CGPoint(hazard.position(at: world.time))
-            if case .patrol = hazard.motion {
-                node.xScale = abs(node.xScale) * (hazard.motion.movesRight(at: world.time) ? -1 : 1)
+            switch hazard.motion {
+            case .still, .sway: break
+            case .patrol: node.xScale = abs(node.xScale) * -hazard.motion.heading(at: world.time)
+            case .cruise: node.xScale = Self.turnScale(of: hazard.motion, at: world.time)
+            // Those of a caught boat fade out for good.
+            case .sink: if world.isActive(hazard) { node.alpha = hazard.motion.visibility(at: world.time) }
             }
+        }
+        for (boat, node, beam) in boats {
+            beam?.zRotation = 0.3 * sin(world.time * 0.7 + boat.origin)
+            // Whoever was caught flees and no longer follows the usual route.
+            guard !world.hasCaught(boat.culprit) else { continue }
+            node.position.x = boat.x(at: world.time)
+            node.xScale = Self.turnScale(of: boat.motion, at: world.time)
         }
         for index in world.collected {
             collectibles.removeValue(forKey: index)?.run(.sequence([
@@ -245,10 +281,13 @@ final class LevelObjects: SKNode {
             node.removeFromParent()
             collectibles[index] = nil
         }
-        for (boat, _, beam) in boats {
-            beam?.zRotation = 0.3 * sin(world.time * 0.7 + boat.x)
-        }
         updateSpeech(world)
+    }
+
+    /// Ships are painted pointing to the left. While one turns it looks narrow, but it never vanishes.
+    private static func turnScale(of motion: Motion, at time: Double) -> CGFloat {
+        let heading = motion.heading(at: time)
+        return heading > 0 ? min(-heading, -0.2) : max(-heading, 0.2)
     }
 
     /// Everything in the level that gives light right now.
@@ -283,19 +322,23 @@ final class LevelObjects: SKNode {
         return lights
     }
 
-    func follow(cameraX: CGFloat) { nearby.follow(cameraX: cameraX) }
+    /// `view` is the part of the level on the screen.
+    func follow(_ view: CGRect) {
+        nearby.follow(cameraX: view.midX)
+        speech?.bubble.stay(between: view.minY, and: view.maxY)
+    }
 
     /// The ship flees, takes its net and propeller along, and whoever hid from it comes out.
-    func chaseAway(_ whaler: Int) {
-        for (boat, node, _) in boats where boat.whaler == whaler {
-            let flee = SKAction.moveBy(x: -2200, y: 0, duration: 4)
+    func chaseAway(_ culprit: Int) {
+        for (boat, node, _) in boats where boat.culprit == culprit {
+            let flee = SKAction.moveBy(x: node.xScale < 0 ? 2200 : -2200, y: 0, duration: 4)
             flee.timingMode = .easeIn
             node.run(.sequence([.moveBy(x: 0, y: 30, duration: 0.12), .moveBy(x: 0, y: -30, duration: 0.12), flee, .removeFromParent()]))
         }
-        for (hazard, node) in hazards where hazard.whaler == whaler {
+        for (hazard, node) in hazards where hazard.culprit == culprit {
             node.run(.sequence([.fadeOut(withDuration: 0.5), .removeFromParent()]))
         }
-        for (friend, node) in friends where friend.appearsAfterWhaler == whaler {
+        for (friend, node) in friends where friend.appearsAfterCulprit == culprit {
             node.position.y -= 160
             let rise = SKAction.moveBy(x: 0, y: 160, duration: 1.4)
             rise.timingMode = .easeOut
@@ -303,23 +346,62 @@ final class LevelObjects: SKNode {
         }
     }
 
+    /// The ball flies from the seal's nose to the dog, who catches it.
+    func throwBall(from start: CGPoint) {
+        let dogs = friends.filter { $0.friend.kind == .dog }
+        guard let catcher = dogs.min(by: {
+            abs($0.node.position.x - start.x) < abs($1.node.position.x - start.x)
+        }) else { return }
+        let end = catcher.node.position
+        let path = CGMutablePath()
+        path.move(to: start)
+        path.addQuadCurve(to: end, control: CGPoint(x: (start.x + end.x) / 2, y: max(start.y, end.y) + 160))
+        let ball = SKSpriteNode(art: "ball", height: 50)
+        ball.position = start
+        ball.zPosition = Layer.effects
+        addChild(ball)
+        ball.run(.sequence([
+            .follow(path, asOffset: false, orientToPath: false, duration: 0.5),
+            .run { dogs.forEach { Self.makeHappy($0.node) } },
+            .removeFromParent(),
+        ]))
+    }
+
+    private static func makeHappy(_ dog: SKNode) {
+        dog.removeAllChildren()
+        let sprite = SKSpriteNode(art: "dogHappy", height: 170)
+        sprite.position.y = 10
+        sprite.run(.bob(by: 14, duration: 0.25))
+        dog.addChild(sprite)
+    }
+
     private func updateSpeech(_ world: GameWorld) {
         func distance(_ index: Int) -> Double { abs(friends[index].friend.position.x - world.position.x) }
         let nearest = friends.indices
             .filter { world.isPresent(friends[$0].friend) && distance($0) < 430 }
             .min { distance($0) < distance($1) }
-        guard nearest != speech?.friend else { return }
+        let line = nearest.map { world.line(of: friends[$0].friend) }
+        guard nearest != speech?.friend || line != speech?.line else { return }
         speech?.bubble.close()
         speech = nil
-        guard let nearest else { return }
+        guard let nearest, let line else { return }
         let (friend, node) = friends[nearest]
-        let bubble = SpeechBubble(friend.line)
+        // Above the water there is no room for a bubble, so it hangs down from there.
+        let isAboveWater = friend.position.y > Level.surfaceY
         let height = node.calculateAccumulatedFrame().height
-        bubble.position = CGPoint(x: friend.position.x, y: friend.position.y + height / 2 + 30)
+        let place = CGPoint(
+            x: friend.position.x, y: isAboveWater ? Level.surfaceY - 110 : friend.position.y + height / 2 + 30
+        )
+        let bubble = SpeechBubble(line, at: place, hangsDown: isAboveWater)
         bubble.zPosition = Layer.speech
         addChild(bubble)
-        speech = (nearest, bubble)
-        if silenced.insert(nearest).inserted { Sound.shared.play(friend.kind == .walfried ? .whale : .talk) }
+        speech = (nearest, line, bubble)
+        guard silenced.insert(nearest).inserted else { return }
+        switch friend.kind {
+        case .walfried: Sound.shared.play(.whale)
+        case .dog: Sound.shared.play(.bark)
+        case .robbie, .tilda, .karlo: Sound.shared.play(.talk)
+        }
     }
 }
 

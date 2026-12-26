@@ -124,6 +124,7 @@ final class LevelScene: GameScene {
         turn(seal, to: world.facesRight ? angle : -angle, deltaTime: deltaTime)
         seal.swim(deltaTime: deltaTime, effort: min(velocity.length / 320, 1.6))
         seal.alpha = world.isSafe && Int(world.time * 10).isMultiple(of: 2) ? 0.45 : 1
+        seal.hasBall = world.hasBall
         shield.isHidden = !world.hasShield
         shield.position = seal.position
         trail.position = CGPoint(x: seal.position.x + (world.facesRight ? 90 : -90), y: seal.position.y + 30)
@@ -152,16 +153,19 @@ final class LevelScene: GameScene {
         let halfWidth = size.width / 2
         let halfHeight = size.height / 2
         let lookAhead = world.facesRight ? 170.0 : -170.0
+        // In Venice the city above the water is worth a look.
+        let lift = world.level.place == .venice ? 130.0 : 40
         let lowest = halfHeight - 50
         let highest = max(Level.topY + 40 - halfHeight, lowest)
         let target = CGPoint(
             x: min(max(world.position.x + lookAhead, halfWidth), world.level.length - halfWidth),
-            y: min(max(world.position.y + 40, lowest), highest)
+            y: min(max(world.position.y + lift, lowest), highest)
         )
         cameraNode.position.x += (target.x - cameraNode.position.x) * min(deltaTime * 3.2, 1)
         cameraNode.position.y += (target.y - cameraNode.position.y) * min(deltaTime * 4, 1)
         scenery.follow(cameraX: cameraNode.position.x)
-        objects.follow(cameraX: cameraNode.position.x)
+        let corner = CGPoint(x: cameraNode.position.x - halfWidth, y: cameraNode.position.y - halfHeight)
+        objects.follow(CGRect(origin: corner, size: size))
     }
 
     /// The seal always carries a little light. Plankton and the head lamp make it bigger.
@@ -232,9 +236,14 @@ final class LevelScene: GameScene {
             sound.play(.splash)
             if event == .leftWater { seal.show(.happy, for: 0.9) }
         case .photo(let target):
-            if case .whaler(let whaler) = target { objects.chaseAway(whaler) }
+            if case .culprit(let culprit) = target { objects.chaseAway(culprit) }
             flash = 1
             showPhoto(of: target)
+        case .ballReturned:
+            objects.throwBall(from: seal.ballPosition(in: objects))
+            hud.announce("Der Ball ist wieder da! +\(GameWorld.Rules.ballPoints)", color: Palette.sun, size: 46, picture: "ball")
+            sound.play(.treasure)
+            sound.play(.bark)
         case .finished:
             showFinish()
         }
@@ -258,7 +267,7 @@ final class LevelScene: GameScene {
             hud.announce("Turbo!", color: Palette.sun)
             sound.play(.power)
         case .camera:
-            hud.announce("Eine Kamera! Knips die Walfänger!", color: Palette.sun, size: 46, picture: "camera")
+            hud.announce("Eine Kamera! \(id.photoHint)", color: Palette.sun, size: 46, picture: "camera")
             sound.play(.treasure)
         case .plankton:
             hud.announce("Es wird hell!", color: Palette.glow)
@@ -268,6 +277,9 @@ final class LevelScene: GameScene {
             guard game.progress.wardrobe.owned.contains(accessory) else { break }
             floatText("+\(GameWorld.Rules.accessoryPoints)", at: place)
             sound.play(.shell)
+        case .ball:
+            hud.announce("Der Ball vom Hund! Bring ihn zurück!", color: Palette.sun, size: 46, picture: "ball")
+            sound.play(.treasure)
         case .gift:
             break
         }
@@ -312,7 +324,10 @@ final class LevelScene: GameScene {
         cameraNode.addChild(flash)
 
         let subject: (art: String, caption: String)? = switch target {
-        case .whaler: ("whaler", "Erwischt! +\(GameWorld.Rules.whalerPoints)")
+        case .culprit(let culprit):
+            world.level.boats.first { $0.culprit == culprit }.map { boat in
+                (boat.kind.rawValue, "\(boat.kind.caughtText) +\(GameWorld.Rules.culpritPoints)")
+            }
         case .friend(let friend): (friend.rawValue, "Schnappschuss! +\(GameWorld.Rules.friendPoints)")
         case .nothing: nil
         }
@@ -405,7 +420,7 @@ final class LevelScene: GameScene {
     private func showResult(isRecord: Bool, opened next: LevelID?) {
         var detail = "\(world.score) Punkte" + (isRecord ? " – neuer Rekord!" : "")
         let shells = world.shells == 1 ? "1 Muschel" : "\(world.shells) Muscheln"
-        detail += "\n\(world.fish) Fische · \(shells) · \(world.chasedWhalers.count) Walfänger vertrieben"
+        detail += "\n\(world.fish) Fische · \(shells) · \(world.caughtCulprits.count) \(id.catchSummary)"
         if !newAccessories.isEmpty {
             detail += "\nNeu: " + newAccessories.map(\.displayName).joined(separator: ", ")
         }
@@ -531,6 +546,19 @@ extension HazardKind {
         case .propeller: "Vorsicht, Schraube!"
         case .jellyfish: "Bssst, das kribbelt!"
         case .anglerfish: "Schnapp! Ein Anglerfisch!"
+        case .gelato: "Brrr, kaltes Eis!"
+        case .coffeeCup: "Igitt, ein Kaffeebecher!"
+        }
+    }
+}
+
+extension BoatKind {
+    /// Written below the photo of a culprit.
+    fileprivate var caughtText: String {
+        switch self {
+        case .speedboat: "Geblitzt!"
+        case .tourBoat: "Ertappt!"
+        case .whaler, .motorboat, .vaporetto, .ferry: "Erwischt!"
         }
     }
 }

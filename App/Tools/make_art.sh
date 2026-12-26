@@ -32,8 +32,14 @@ sprite $A/robbie.webp robbie 560; sprite $A/tilda.webp tilda 700; sprite $A/karl
 sprite $A/walfried.webp walfried 1100; sprite $A/shark.webp shark 800
 sprite $A/whaler.webp whaler 1300; sprite $A/motorboat.webp motorboat 800
 sprite $A/anglerfish.webp anglerfish 800; sprite $A/jellyfish.webp jellyfish 420; sprite $A/plankton.webp plankton 300
-sprite $A/headlamp.webp acc_headlamp 360; sprite $A/moon.webp moon 420; sprite $A/lanternParty.webp lanternParty 1500
+sprite $A/headlamp.webp acc_headlamp 360; sprite $A/carnivalMask.webp acc_carnivalMask 420; sprite $A/moon.webp moon 420; sprite $A/lanternParty.webp lanternParty 1500
 sprite $A/floe.webp floe 1000; sprite $A/party.webp party 1500; sprite $A/net.webp net 900
+sprite $A/dog.webp dog 420; sprite $A/dogHappy.webp dogHappy 420
+sprite $A/gondola.webp gondola 1000; sprite $A/vaporetto.webp vaporetto 1100; sprite $A/tourBoat.webp tourBoat 1100
+sprite $A/ferry.webp ferry 1600; sprite $A/speedboat.webp speedboat 700; sprite $A/islandVenice.webp islandVenice 1500
+sprite $A/pole.webp pole 900; sprite $A/column.webp column 960
+sheet $A/venice_deco.webp 4 2 460 amphora ruin lion lostMask arch seagrass sponges anemonePot
+sheet $A/venice_items.webp 3 2 360 ball gelato coffeeCup acc_gondolierHat _ _
 sheet $A/plants.webp 4 2 460 kelp seaweed coralPink coralTube coralBrain rock stones coralFan
 sheet $A/clouds.webp 2 2 520 cloud0 cloud1 cloud2 cloud3
 sheet $A/items.webp 3 2 260 fishGolden fishStriped shell camera heart star
@@ -44,9 +50,10 @@ magick $A/worn.webp -crop 335x1024+0+0 +repage $T/w1.png; sprite $T/w1.png acc_t
 magick $A/worn.webp -crop 425x1024+335+0 +repage $T/w2.png; sprite $T/w2.png acc_scarf 420
 sheet $A/hazards.webp 3 2 320 plasticBag sixPackRing bottle crispPacket hook propeller
 magick $A/seabed.webp -channel A -level 40%,95% +channel -trim +repage -strip PNG32:$T/seabed.png; put $T/seabed.png seabed $CAT png
-magick $A/bg_far.webp -strip -quality 90 $T/bg_far.jpg; put $T/bg_far.jpg bg_far $CAT jpg
+for n in bg_far bg_lagoon; do magick $A/$n.webp -strip -quality 90 $T/$n.jpg; put $T/$n.jpg $n $CAT jpg; done
 [[ -f $A/title.webp ]] && { magick $A/title.webp -strip -quality 90 $T/title.jpg; put $T/title.jpg title $CAT jpg; }
-for n in wayToTheParty lanternNight; do magick $A/card_$n.webp -resize 960x640^ -gravity center -extent 960x640 -strip -quality 88 $T/card_$n.jpg; put $T/card_$n.jpg card_$n $CAT jpg; done
+for n in A B; do magick $A/skyline$n.webp $CLEAN -fill '#d3e6ee' -colorize 24 -strip PNG32:$T/skyline$n.png; put $T/skyline$n.png skyline$n $CAT png; done
+for n in wayToTheParty lanternNight venice; do magick $A/card_$n.webp -resize 960x640^ -gravity center -extent 960x640 -strip -quality 88 $T/card_$n.jpg; put $T/card_$n.jpg card_$n $CAT jpg; done
 mkdir -p $CAT/LaunchBackground.colorset
 echo '{"colors":[{"idiom":"universal","color":{"color-space":"srgb","components":{"red":"0.030","green":"0.420","blue":"0.600","alpha":"1.000"}}}],"info":{"author":"xcode","version":1}}' > $CAT/LaunchBackground.colorset/Contents.json
 if [[ -f $A/icon.webp ]]; then

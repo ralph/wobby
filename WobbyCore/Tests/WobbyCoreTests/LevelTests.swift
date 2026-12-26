@@ -18,11 +18,11 @@ import Testing
         let (world, events) = playThrough(level)
         let hits = events.count { if case .hurt = $0 { true } else { false } }
         print("Bot \(id): \(Int(world.time)) s, score \(world.score), fish \(world.fish), shells \(world.shells), "
-            + "hits \(hits), lives \(world.lives), whalers \(world.chasedWhalers.count), rating \(world.rating), "
+            + "hits \(hits), lives \(world.lives), culprits \(world.caughtCulprits.count), rating \(world.rating), "
             + "accessories \(world.wardrobe.owned.count), x \(Int(world.position.x))")
         #expect(world.phase == .finished)
         #expect(world.lives >= 2)
-        #expect(world.chasedWhalers.count == level.whalerCount)
+        #expect(world.caughtCulprits.count == level.culpritCount)
         #expect(events.count { if case .zoneEntered = $0 { true } else { false } } == level.zones.count)
     }
 
@@ -71,11 +71,22 @@ import Testing
         #expect(Level.wayToTheParty.darkness(at: 9000) == 0)
     }
 
+    @Test func theBallLiesBetweenTheTwoDogs() throws {
+        let level = Level.venice
+        let ball = try #require(level.collectibles.first { $0.kind == .ball })
+        let dogs = level.friends.filter { $0.kind == .dog }.map(\.position.x)
+        #expect(dogs.count == 2)
+        #expect(dogs[0] < ball.position.x && ball.position.x < dogs[1])
+        #expect(playThrough(level).events.contains(.ballReturned))
+    }
+
     @Test func aLevelOpensAfterTheOneBefore() {
         #expect(LevelID.wayToTheParty.isOpen(finished: []))
         #expect(!LevelID.lanternNight.isOpen(finished: []))
         #expect(LevelID.lanternNight.isOpen(finished: [.wayToTheParty]))
         #expect(LevelID.wayToTheParty.next == .lanternNight)
-        #expect(LevelID.lanternNight.next == nil)
+        #expect(LevelID.lanternNight.next == .venice)
+        #expect(!LevelID.venice.isOpen(finished: [.wayToTheParty]))
+        #expect(LevelID.venice.next == nil)
     }
 }
