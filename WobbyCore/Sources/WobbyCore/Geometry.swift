@@ -1,3 +1,5 @@
+import Foundation
+
 /// A point or direction in level space. Y points up, one unit is one point at scene scale 1.
 public struct Vec2: Equatable, Sendable {
     public var x: Double
@@ -21,6 +23,25 @@ public struct Vec2: Equatable, Sendable {
     /// Shortens the vector to `maximum` if it is longer.
     public func limited(to maximum: Double) -> Vec2 {
         length > maximum ? normalized * maximum : self
+    }
+
+    /// Pulls a direction that is nearly horizontal or vertical onto that axis. Thumbs rarely hit it exactly.
+    /// Diagonals stay as they are and everything between moves smoothly.
+    public var steadied: Vec2 {
+        guard self != .zero else { return .zero }
+        let quarter = Double.pi / 2
+        let straightRange = Double.pi / 12
+        let angle = atan2(y, x)
+        let axis = (angle / quarter).rounded()
+        let offset = angle - axis * quarter
+        guard abs(offset) > straightRange else {
+            let directions = [Vec2(1, 0), Vec2(0, 1), Vec2(-1, 0), Vec2(0, -1)]
+            return directions[(Int(axis) + 4) % 4] * length
+        }
+        let half = quarter / 2
+        let share = (abs(offset) - straightRange) / (half - straightRange)
+        let steady = axis * quarter + (offset < 0 ? -share : share) * half
+        return Vec2(cos(steady), sin(steady)) * length
     }
 
     public func distance(to other: Vec2) -> Double { (self - other).length }
