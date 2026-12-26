@@ -86,4 +86,10 @@ public struct Wardrobe: Codable, Equatable, Sendable {
         guard owned.contains(accessory) else { return }
         outfits[seal.rawValue] = outfit(of: seal).filter { $0.slot != accessory.slot }.union([accessory])
     }
+
+    /// Adds everything found on another device, and the outfits of seals that were never dressed here.
+    mutating func merge(_ other: Wardrobe) {
+        owned.formUnion(other.owned)
+        outfits.merge(other.outfits) { own, _ in own }
+    }
 }

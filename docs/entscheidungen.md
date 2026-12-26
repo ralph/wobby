@@ -105,5 +105,10 @@ Nicht in der Kategorie „Kinder“: Die verlangt eine Hürde für Erwachsene vo
 der Freigabe dauerhaft. Kostenlos, zuerst nur in Deutschland, Österreich, der Schweiz und Luxemburg, weil alle
 Texte deutsch sind.
 
+## 27. Spielstand über iCloud, so einfach wie möglich
+Der ganze Spielstand liegt als ein Eintrag im Schlüssel-Wert-Speicher des Spielers, ohne Server und ohne Anmeldung.
+Beim Zusammenführen zählt der bessere Rekord, und der Schmuck wird zusammengelegt. Schreiben zwei Geräte gleichzeitig,
+gewinnt kurz das letzte. Das andere trägt seinen Stand beim nächsten Start nach.
+
 ## Ideen für später
 Zu zweit spielen mit zwei Controllern · vorgelesene Texte · Müll einsammeln für Karlo

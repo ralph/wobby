@@ -11,7 +11,7 @@ final class ParentsScene: GameScene {
         """
         Wobby sammelt keine Daten.
         Es gibt keine Werbung, keine Käufe und kein Konto.
-        Spielstand und Schmuck bleiben auf diesem Gerät.
+        Der Spielstand bleibt auf deinen Geräten und in iCloud.
 
         Datenschutzerklärung:
         \(privacyPolicy)

@@ -149,6 +149,13 @@ Plätze: Kopf, Augen, Hals, Körper, Flosse, Hüfte. Pro Platz ein Teil, beide R
 jede merkt sich ihr eigenes Outfit. Sieben Teile liegen offen in den Leveln, eines strickt der Papageitaucher, der Rest steckt in Wunschpaketen.
 Ein Wunschpaket enthält immer ein Teil, das noch fehlt; ist alles da, gibt es Punkte.
 
+## Spielstand
+
+Liegt auf dem Gerät und zusätzlich in der iCloud des Spielers. Alle Geräte mit demselben Apple Account teilen sich
+Rekorde, geöffnete Level und Schmuck. Bei Unterschieden zählt der bessere Rekord, der Schmuck wird zusammengelegt.
+Welche Robbe man spielt und ob der Ton an ist, merkt sich jedes Gerät selbst. Ein Outfit übernimmt ein Gerät nur für
+eine Robbe, die dort noch nie angezogen wurde.
+
 ## Für Eltern
 
 Eine Seite, erreichbar oben rechts im Titelbild: keine Daten, keine Werbung, keine Käufe, kein Konto. Dazu die

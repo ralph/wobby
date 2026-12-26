@@ -8,58 +8,48 @@ final class GameContext {
 
     /// Off while testing with things that were never found.
     var savesProgress = true
-    var progress: Progress {
-        didSet { if savesProgress { progress.save() } }
+    var progress: SavedProgress {
+        didSet { if savesProgress, progress != oldValue { progress.save() } }
     }
 
     init() {
-        progress = Progress.load()
+        progress = SavedProgress.load()
+        NotificationCenter.default.addObserver(
+            forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.mergeCloud() }
+        }
+        NSUbiquitousKeyValueStore.default.synchronize()
+        mergeCloud()
+        // A new device has nothing to add yet and must not replace what iCloud is about to deliver.
+        if progress != SavedProgress() { progress.save() }
+    }
+
+    /// Adds what the player's other devices have saved in iCloud.
+    private func mergeCloud() {
+        if let cloud = SavedProgress.loadFromCloud() { progress.merge(cloud) }
     }
 }
 
-/// Saved between launches.
-struct Progress: Codable, Equatable {
-    var seal = SealCharacter.wobby
-    var wardrobe = Wardrobe()
-    /// Best result per level, by its raw value. Only finished levels have one.
-    var bestScores: [String: Int] = [:]
-    var isSoundOn = true
-
+/// Saved between launches, and in the player's iCloud for their other devices. Without iCloud that part does nothing.
+extension SavedProgress {
     private static let key = "progress"
 
-    init() {}
-
-    /// Missing values keep their defaults, so progress saved by an older version is never lost.
-    init(from decoder: Decoder) throws {
-        let saved = try decoder.container(keyedBy: CodingKeys.self)
-        seal = try saved.decodeIfPresent(SealCharacter.self, forKey: .seal) ?? seal
-        wardrobe = try saved.decodeIfPresent(Wardrobe.self, forKey: .wardrobe) ?? wardrobe
-        isSoundOn = try saved.decodeIfPresent(Bool.self, forKey: .isSoundOn) ?? isSoundOn
-        if let scores = try saved.decodeIfPresent([String: Int].self, forKey: .bestScores) {
-            bestScores = scores
-        } else {
-            // The first version knew one level and one score.
-            let old = try decoder.container(keyedBy: OldKeys.self)
-            if let score = try old.decodeIfPresent(Int.self, forKey: .bestScore), score > 0 {
-                bestScores[LevelID.wayToTheParty.rawValue] = score
-            }
-        }
+    static func load() -> SavedProgress {
+        UserDefaults.standard.data(forKey: key).flatMap(decoded) ?? SavedProgress()
     }
 
-    private enum OldKeys: String, CodingKey { case bestScore }
-
-    func isOpen(_ level: LevelID) -> Bool {
-        level.isOpen(finished: Set(bestScores.keys.compactMap(LevelID.init)))
+    static func loadFromCloud() -> SavedProgress? {
+        NSUbiquitousKeyValueStore.default.data(forKey: key).flatMap(decoded)
     }
 
-    static func load() -> Progress {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let progress = try? JSONDecoder().decode(Progress.self, from: data)
-        else { return Progress() }
-        return progress
+    private static func decoded(_ data: Data) -> SavedProgress? {
+        try? JSONDecoder().decode(SavedProgress.self, from: data)
     }
 
     func save() {
-        UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: Self.key)
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        UserDefaults.standard.set(data, forKey: Self.key)
+        NSUbiquitousKeyValueStore.default.set(data, forKey: Self.key)
     }
 }
