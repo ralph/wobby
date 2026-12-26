@@ -377,6 +377,11 @@ public struct GameWorld: Sendable {
         events.append(.healed)
     }
 
+    /// Another device has found something meanwhile. Gifts then hold something else.
+    public mutating func add(foundElsewhere accessories: Set<Accessory>) {
+        accessories.forEach { wardrobe.unlock($0) }
+    }
+
     private mutating func find(_ accessory: Accessory, events: inout [GameEvent]) {
         score += Rules.accessoryPoints
         if wardrobe.unlock(accessory) { events.append(.accessoryFound(accessory)) }

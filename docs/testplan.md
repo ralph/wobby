@@ -8,7 +8,7 @@ Stand: 26.12.2026
 swift test --package-path WobbyCore
 ```
 
-58 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide und die Leveldaten.
+70 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide, Spielstand und die Leveldaten.
 Der wichtigste lässt einen Bot jedes Level durchschwimmen. Er schlägt fehl, wenn eines nicht mehr schaffbar ist.
 
 ## 2. Was bereits getestet ist
@@ -90,6 +90,9 @@ Bitte in dieser Reihenfolge. Die ersten drei Punkte konnte der Simulator nicht b
 - [ ] Mit Hut, Kette und Armband über dem Pullover: Sitzt alles, bei beiden Robben?
 
 ### Alle Geräte
+- [ ] iCloud: Auf zwei Geräten mit demselben Apple Account spielen. Rekorde, Level und Schmuck erscheinen auf beiden
+- [ ] iCloud: Ohne Internet spielen, dann wieder verbinden. Es geht nichts verloren
+- [ ] iCloud: App löschen und neu installieren. Der Spielstand kommt nach kurzer Zeit zurück
 - [ ] Schmuck finden, App beenden, neu starten: Schmuck, Outfit und Rekord sind noch da
 - [ ] Level schaffen, „Nochmal!“ drücken: beginnt bei null, Schmuck bleibt
 

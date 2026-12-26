@@ -92,6 +92,8 @@ final class WardrobeScene: GameScene {
 
     private func goBack() { game.present(TitleScene(game: game)) }
 
+    override func progressArrived() { refresh(as: WardrobeScene(game: game)) }
+
     override func layout() {
         water.setScale(coveringScale(for: .art("bg_far")))
         let center = safeFrame.minX + (safeFrame.width - 640) / 2
