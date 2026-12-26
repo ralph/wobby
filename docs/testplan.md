@@ -84,6 +84,7 @@ Bitte in dieser Reihenfolge. Die ersten drei Punkte konnte der Simulator nicht b
 - [ ] Hört man das Grummeln am Gletscher rechtzeitig, auch über die Lautsprecher am iPhone?
 - [ ] Klingt das Tuten nach Schiff, und erschreckt es niemanden?
 - [ ] Findet man alle drei Wollknäuel ohne Hilfe?
+- [ ] Pullover ausziehen, Norwegen noch einmal mit aller Wolle schaffen: Er bleibt aus
 - [ ] Mit Hut, Kette und Armband über dem Pullover: Sitzt alles, bei beiden Robben?
 
 ### Alle Geräte
