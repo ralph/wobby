@@ -63,16 +63,11 @@ final class MenuButton: SKNode {
 final class Menu {
     private var buttons: [MenuButton] = []
     private var focused: MenuButton?
-    /// Takes the place of the focus given to `set`, if there is such a button.
-    var startIndex: Int?
-    var focusedIndex: Int? { buttons.firstIndex { $0 === focused } }
 
     func set(_ buttons: [MenuButton], focus first: MenuButton? = nil) {
         focused?.isFocused = false
         self.buttons = buttons
-        let start = startIndex.flatMap { buttons.indices.contains($0) ? buttons[$0] : nil }
-        startIndex = nil
-        focused = start ?? first ?? buttons.first
+        focused = first ?? buttons.first
         focused?.isFocused = true
     }
 

@@ -5,54 +5,51 @@ import WobbyCore
 final class GameContext {
     let input = InputReader()
     var present: (GameScene) -> Void = { _ in }
-    /// Called when another device of the player has brought something new.
-    var progressArrived: () -> Void = {}
 
     /// Off while testing with things that were never found.
     var savesProgress = true
     var progress: SavedProgress {
-        didSet {
-            guard savesProgress, progress != oldValue else { return }
-            progress.save()
-            cloud.add(progress, redressed: isMerging ? [] : progress.wardrobe.redressed(since: oldValue.wardrobe))
-        }
+        didSet { if savesProgress, progress != oldValue { progress.save() } }
     }
-
-    private let cloud = CloudSave()
-    private var isMerging = false
 
     init() {
         progress = SavedProgress.load()
+        NotificationCenter.default.addObserver(
+            forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.mergeCloud() }
+        }
+        NSUbiquitousKeyValueStore.default.synchronize()
         mergeCloud()
-        cloud.onChange = { [weak self] in self?.mergeCloud() }
+        // A new device has nothing to add yet and must not replace what iCloud is about to deliver.
+        if progress != SavedProgress() { progress.save() }
     }
 
+    /// Adds what the player's other devices have saved in iCloud.
     private func mergeCloud() {
-        guard savesProgress else { return }
-        var merged = progress
-        merged.merge(cloud.saved)
-        // The cloud may lack something too, for example at the first start with iCloud.
-        cloud.add(merged)
-        guard merged != progress else { return }
-        isMerging = true
-        progress = merged
-        isMerging = false
-        progressArrived()
+        if let cloud = SavedProgress.loadFromCloud() { progress.merge(cloud) }
     }
 }
 
-/// Saved between launches.
+/// Saved between launches, and in the player's iCloud for their other devices. Without iCloud that part does nothing.
 extension SavedProgress {
     private static let key = "progress"
 
     static func load() -> SavedProgress {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let progress = try? JSONDecoder().decode(SavedProgress.self, from: data)
-        else { return SavedProgress() }
-        return progress
+        UserDefaults.standard.data(forKey: key).flatMap(decoded) ?? SavedProgress()
+    }
+
+    static func loadFromCloud() -> SavedProgress? {
+        NSUbiquitousKeyValueStore.default.data(forKey: key).flatMap(decoded)
+    }
+
+    private static func decoded(_ data: Data) -> SavedProgress? {
+        try? JSONDecoder().decode(SavedProgress.self, from: data)
     }
 
     func save() {
-        UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: Self.key)
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        UserDefaults.standard.set(data, forKey: Self.key)
+        NSUbiquitousKeyValueStore.default.set(data, forKey: Self.key)
     }
 }
