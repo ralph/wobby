@@ -445,7 +445,7 @@ final class LevelScene: GameScene {
         if !newAccessories.isEmpty {
             detail += "\nNeu: " + newAccessories.map(\.displayName).joined(separator: ", ")
         }
-        if let next { detail += "\nNeues Level: \(next.displayName)!" }
+        if let next { detail += "\nNeu: „\(next.displayName)“" }
         // Three narrow buttons side by side keep the tall result card on every screen.
         let small = CGSize(width: 250, height: 88)
         showOverlay(title: id.finishTitle, detail: detail, medals: world.rating, buttonsInRow: true, buttons: [

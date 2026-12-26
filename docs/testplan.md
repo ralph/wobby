@@ -26,6 +26,7 @@ Alles im Simulator, nichts auf einem echten Gerät.
 | Norwegen von Hand | offen | offen | offen |
 | Levelauswahl, auch mit geschlossenem Nachtlevel | ✅ Touch | nur Anzeige | ✅ mit simulierter Fernbedienung |
 | Umkleide | ✅ | nur Anzeige | ✅ mit simulierter Fernbedienung |
+| „Für Eltern“ | nur Anzeige | nur Anzeige | offen |
 | Pause | ✅ | offen | ✅ |
 | Schwimmen von Hand | ✅ Touch | ✅ Touch | offen |
 | Foto von Hand | ✅ Touch | offen | ✅ |
@@ -54,6 +55,7 @@ Bitte in dieser Reihenfolge. Die ersten drei Punkte konnte der Simulator nicht b
 - [ ] Zurück-Taste pausiert, Play/Pause macht ein Foto
 
 ### iPhone
+- [ ] „Für Eltern“ → „Seite öffnen“ zeigt die Datenschutzerklärung im Browser
 - [ ] Zwei Daumen gleichzeitig: links schwimmen, rechts Turbo
 - [ ] Ton: Musik läuft, Geräusche passen; „Ton: aus“ schaltet beides stumm
 - [ ] Stummschalter und laufende Musik aus einer anderen App
