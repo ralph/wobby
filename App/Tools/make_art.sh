@@ -32,14 +32,14 @@ sprite $A/robbie.webp robbie 560; sprite $A/tilda.webp tilda 700; sprite $A/karl
 sprite $A/walfried.webp walfried 1100; sprite $A/shark.webp shark 800
 sprite $A/whaler.webp whaler 1300; sprite $A/motorboat.webp motorboat 800
 sprite $A/anglerfish.webp anglerfish 800; sprite $A/jellyfish.webp jellyfish 420; sprite $A/plankton.webp plankton 300
-sprite $A/headlamp.webp acc_headlamp 360; sprite $A/moon.webp moon 420; sprite $A/lanternParty.webp lanternParty 1500
+sprite $A/headlamp.webp acc_headlamp 360; sprite $A/carnivalMask.webp acc_carnivalMask 420; sprite $A/moon.webp moon 420; sprite $A/lanternParty.webp lanternParty 1500
 sprite $A/floe.webp floe 1000; sprite $A/party.webp party 1500; sprite $A/net.webp net 900
 sprite $A/dog.webp dog 420; sprite $A/dogHappy.webp dogHappy 420
 sprite $A/gondola.webp gondola 1000; sprite $A/vaporetto.webp vaporetto 1100; sprite $A/tourBoat.webp tourBoat 1100
 sprite $A/ferry.webp ferry 1600; sprite $A/speedboat.webp speedboat 700; sprite $A/islandVenice.webp islandVenice 1500
 sprite $A/pole.webp pole 900; sprite $A/column.webp column 960
 sheet $A/venice_deco.webp 4 2 460 amphora ruin lion lostMask arch seagrass sponges anemonePot
-sheet $A/venice_items.webp 3 2 360 ball gelato coffeeCup acc_gondolierHat acc_carnivalMask _
+sheet $A/venice_items.webp 3 2 360 ball gelato coffeeCup acc_gondolierHat _ _
 sheet $A/plants.webp 4 2 460 kelp seaweed coralPink coralTube coralBrain rock stones coralFan
 sheet $A/clouds.webp 2 2 520 cloud0 cloud1 cloud2 cloud3
 sheet $A/items.webp 3 2 260 fishGolden fishStriped shell camera heart star
