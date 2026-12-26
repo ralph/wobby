@@ -100,5 +100,10 @@ Sonst könnte man es aus der Ferne wegfotografieren und müsste nie darunter dur
 ## 25. Lachse sind Begleiter, keine Beute
 Sie schwimmen nur mit und haben keine Regeln. Eingesammelt werden weiter die kleinen Fische.
 
+## 26. Im App Store ein normales Spiel ab 4 Jahren
+Nicht in der Kategorie „Kinder“: Die verlangt eine Hürde für Erwachsene vor jedem Link nach draußen und gilt nach
+der Freigabe dauerhaft. Kostenlos, zuerst nur in Deutschland, Österreich, der Schweiz und Luxemburg, weil alle
+Texte deutsch sind.
+
 ## Ideen für später
 Zu zweit spielen mit zwei Controllern · vorgelesene Texte · Müll einsammeln für Karlo

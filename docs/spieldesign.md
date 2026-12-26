@@ -149,6 +149,11 @@ Plätze: Kopf, Augen, Hals, Körper, Flosse, Hüfte. Pro Platz ein Teil, beide R
 jede merkt sich ihr eigenes Outfit. Sieben Teile liegen offen in den Leveln, eines strickt der Papageitaucher, der Rest steckt in Wunschpaketen.
 Ein Wunschpaket enthält immer ein Teil, das noch fehlt; ist alles da, gibt es Punkte.
 
+## Für Eltern
+
+Eine Seite, erreichbar oben rechts im Titelbild: keine Daten, keine Werbung, keine Käufe, kein Konto. Dazu die
+Adresse der Datenschutzerklärung, auf iPhone und iPad mit einem Knopf, der sie im Browser öffnet.
+
 ## Technik
 
 - **`WobbyCore`** (Swift Package, ohne UI): Spielregeln, Physik, Leveldaten, Garderobe. Testbar mit `swift test`.
