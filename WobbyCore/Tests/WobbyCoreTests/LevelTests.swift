@@ -82,8 +82,18 @@ import Testing
 
     @Test func thePuffinGetsAllTheWool() {
         let (world, events) = playThrough(.norway)
-        #expect(events.contains(.sweaterKnitted))
+        #expect(events.contains(.thanked(by: .puffin, with: .norwegianSweater)))
         #expect(world.wardrobe.owned.contains(.norwegianSweater))
+    }
+
+    @Test func theDugongGivesTheTailAtTheEndAndNotBefore() throws {
+        let level = Level.reef
+        let (world, events) = playThrough(level)
+        #expect(events.contains(.thanked(by: .dugong, with: .mermaidTail)))
+        #expect(world.revivedCorals.count >= level.coralGoal)
+        // Up to the first dugong there are not enough corals to make her happy.
+        let first = try #require(level.friends.first { $0.kind == .dugong })
+        #expect(level.corals.count { $0.x < first.position.x + 700 } < level.coralGoal)
     }
 
     @Test func aLevelOpensAfterTheOneBefore() {
@@ -94,6 +104,7 @@ import Testing
         #expect(LevelID.lanternNight.next == .venice)
         #expect(!LevelID.venice.isOpen(finished: [.wayToTheParty]))
         #expect(LevelID.venice.next == .norway)
-        #expect(LevelID.norway.next == nil)
+        #expect(LevelID.norway.next == .reef)
+        #expect(LevelID.reef.next == nil)
     }
 }

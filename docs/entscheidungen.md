@@ -110,5 +110,20 @@ Der ganze Spielstand liegt als ein Eintrag im Schlüssel-Wert-Speicher des Spiel
 Beim Zusammenführen zählt der bessere Rekord, und der Schmuck wird zusammengelegt. Schreiben zwei Geräte gleichzeitig,
 gewinnt kurz das letzte. Das andere trägt seinen Stand beim nächsten Start nach.
 
+## 28. Ausbleichen macht ein Shader
+Jede Koralle gibt es nur einmal als Bild, und zwar bunt. Ein kleiner Shader zeigt sie blass und blendet die Farbe ein.
+Danach wird er abgeschaltet und kostet nichts mehr.
+
+## 29. Alles Plötzliche kündigt sich gleich an
+Eisbrocken, Hammerhai und Anker folgen derselben Regel: erst warnen, dann loslegen. Auch sie sind reine Formeln der
+Zeit (siehe 21). Hammerhaie verfolgen niemanden.
+
+## 30. Der Walhai ist Kulisse
+Er schwimmt mit wie die Lachse (siehe 25), geschoben wird die Robbe von einer gewöhnlichen Strömung. Nur ein Foto
+kann man von ihm machen.
+
+## 31. Keine Würfelquallen und Dornenkronen
+Beide gehören zum echten Riff, sind für Kinder aber eher gruselig und schwer zu erklären.
+
 ## Ideen für später
 Zu zweit spielen mit zwei Controllern · vorgelesene Texte · Müll einsammeln für Karlo

@@ -21,6 +21,7 @@ public enum CollectibleKind: Equatable, Sendable {
     case ball
     /// The puffin knits a pullover from one of each colour.
     case wool(WoolColor)
+    case pearl
 
     /// Without it a whole part of the level is lost.
     var isKey: Bool {
@@ -36,6 +37,16 @@ public enum WoolColor: String, CaseIterable, Sendable { case red, white, blue }
 public struct Collectible: Equatable, Sendable {
     public let kind: CollectibleKind
     public let position: Vec2
+    /// The giant clam it lies in, if any. Only an open clam lets go of it.
+    public var clam: Clam?
+}
+
+/// A giant clam that slowly opens and closes.
+public struct Clam: Equatable, Sendable {
+    public let period: Double
+    public let phase: Double
+
+    public func isOpen(at time: Double) -> Bool { cycle(time, period, phase) < 0.6 }
 }
 
 /// Raw values of kinds double as the names of their pictures.
@@ -45,6 +56,7 @@ public enum HazardKind: String, Sendable {
     case jellyfish, anglerfish
     case gelato, coffeeCup
     case iceChunk
+    case hammerhead, shipAnchor
 
     var damage: Int { self == .propeller ? 2 : 1 }
 }
@@ -62,11 +74,19 @@ public enum Motion: Equatable, Sendable {
     case sink(depth: Double, period: Double, phase: Double)
     /// Breaks off a glacier `height` above the starting point, dives `depth` deep, floats up again and melts.
     case calve(height: Double, depth: Double, period: Double, phase: Double)
+    /// Lies in wait, darts `distance` ahead (to the left if negative) and swims back slowly.
+    case lunge(distance: Double, period: Double, phase: Double)
+    /// Hangs still, drops `depth` deep, lies there for a while and is pulled up again.
+    case plunge(depth: Double, period: Double, phase: Double)
 
     /// Share of a `sink` period that is spent falling.
     private static let fallingShare = 0.86
     /// When, within a `calve` period, the ice falls, reaches its deepest point, floats and melts.
     private enum Calving { static let falls = 0.34, deepest = 0.46, floats = 0.68, melts = 0.86 }
+    /// When, within a `lunge` period, the shark takes aim, darts and turns back.
+    private enum Lunging { static let aims = 0.16, darts = 0.34, turns = 0.47 }
+    /// When, within a `plunge` period, the anchor rattles, falls, lies on the ground and is pulled up.
+    private enum Plunging { static let rattles = 0.12, falls = 0.32, lies = 0.42, rises = 0.62 }
 
     public func offset(at time: Double) -> Vec2 {
         switch self {
@@ -92,22 +112,40 @@ public enum Motion: Equatable, Sendable {
             }
             let rise = min((share - Calving.deepest) / (Calving.floats - Calving.deepest), 1)
             return Vec2(0, -depth * (1 - rise) * (1 - rise))
+        case .lunge(let distance, let period, let phase):
+            let share = Self.cycle(time, period, phase)
+            let bob = 8 * sin(share * 4 * Double.pi)
+            if share < Lunging.darts { return Vec2(0, bob) }
+            if share < Lunging.turns {
+                return Vec2(distance * Self.eased((share - Lunging.darts) / (Lunging.turns - Lunging.darts)), bob)
+            }
+            return Vec2(distance * (1 - Self.eased((share - Lunging.turns) / (1 - Lunging.turns))), bob)
+        case .plunge(let depth, let period, let phase):
+            let share = Self.cycle(time, period, phase)
+            if share < Plunging.falls { return .zero }
+            if share < Plunging.lies {
+                let fall = (share - Plunging.falls) / (Plunging.lies - Plunging.falls)
+                return Vec2(0, -depth * fall * fall)
+            }
+            return Vec2(0, -depth * (1 - Self.eased(max(share - Plunging.rises, 0) / (1 - Plunging.rises))))
         }
     }
 
     /// Where something points: -1 is left, 1 is right. Fish turn at once, ships take their time in between.
     public func heading(at time: Double) -> Double {
         switch self {
-        case .still, .sway, .sink, .calve: -1
+        case .still, .sway, .sink, .calve, .plunge: -1
         case .patrol(_, let period, let phase): sin(Self.angle(time, period, phase)) > 0 ? 1 : -1
         case .cruise(_, let period, let phase): min(max(5 * sin(Self.angle(time, period, phase)), -1), 1)
+        case .lunge(let distance, let period, let phase):
+            (Self.cycle(time, period, phase) < Lunging.turns) == (distance > 0) ? 1 : -1
         }
     }
 
     /// 1 for everything but sunken things, which fade away on the ground, and melting ice.
     public func visibility(at time: Double) -> Double {
         switch self {
-        case .still, .sway, .patrol, .cruise: 1
+        case .still, .sway, .patrol, .cruise, .lunge, .plunge: 1
         case .sink(_, let period, let phase):
             min((1 - Self.cycle(time, period, phase)) / (1 - Self.fallingShare), 1)
         case .calve(_, _, let period, let phase):
@@ -115,21 +153,34 @@ public enum Motion: Equatable, Sendable {
         }
     }
 
-    /// True while ice still rumbles on the glacier, before it falls.
-    public func isRumbling(at time: Double) -> Bool {
-        guard case .calve(_, _, let period, let phase) = self else { return false }
-        return Self.cycle(time, period, phase) < Calving.falls
+    /// True right before something sudden: while ice rumbles, a shark takes aim or an anchor chain rattles.
+    public func isWarning(at time: Double) -> Bool {
+        switch self {
+        case .still, .sway, .patrol, .cruise, .sink: false
+        case .calve(_, _, let period, let phase): Self.cycle(time, period, phase) < Calving.falls
+        case .lunge(_, let period, let phase):
+            (Lunging.aims..<Lunging.darts).contains(Self.cycle(time, period, phase))
+        case .plunge(_, let period, let phase):
+            (Plunging.rattles..<Plunging.falls).contains(Self.cycle(time, period, phase))
+        }
     }
+
+    /// Starts and ends gently.
+    private static func eased(_ share: Double) -> Double { share * share * (3 - 2 * share) }
 
     private static func angle(_ time: Double, _ period: Double, _ phase: Double) -> Double {
         2 * Double.pi * (time / period + phase)
     }
 
-    /// Progress within the current period, from 0 to 1.
     private static func cycle(_ time: Double, _ period: Double, _ phase: Double) -> Double {
-        let cycles = time / period + phase
-        return cycles - cycles.rounded(.down)
+        WobbyCore.cycle(time, period, phase)
     }
+}
+
+/// Progress within the current period, from 0 to 1.
+private func cycle(_ time: Double, _ period: Double, _ phase: Double) -> Double {
+    let cycles = time / period + phase
+    return cycles - cycles.rounded(.down)
 }
 
 public struct Hazard: Equatable, Sendable {
@@ -152,11 +203,12 @@ public enum BoatKind: String, Sendable {
     case motorboat, whaler
     case vaporetto, tourBoat, ferry, speedboat
     case fishingBoat, excursionBoat, cruiseShip
+    case reefBoat
 
     /// Up to no good. A photo chases these away.
     var isCulprit: Bool {
         switch self {
-        case .whaler, .tourBoat, .speedboat, .excursionBoat, .cruiseShip: true
+        case .whaler, .tourBoat, .speedboat, .excursionBoat, .cruiseShip, .reefBoat: true
         case .motorboat, .vaporetto, .ferry, .fishingBoat: false
         }
     }
@@ -173,6 +225,7 @@ public enum BoatKind: String, Sendable {
         case .fishingBoat: (150, 62, 36)
         case .excursionBoat: (165, 40, 36)
         case .cruiseShip: (775, 150, 64)
+        case .reefBoat: (215, 66, 40)
         }
     }
 }
@@ -215,13 +268,26 @@ public struct Current: Equatable, Sendable {
     public var isWaterfall = false
 }
 
-public enum FriendKind: String, Sendable { case robbie, tilda, karlo, walfried, dog, puffin }
+public enum FriendKind: String, Sendable {
+    case robbie, tilda, karlo, walfried, dog, puffin
+    case dugong, clownfish
+    /// Holds still with its mouth open, because the cleaner fish are at work.
+    case cleanShark
+    /// Too big to stay in one place. It swims along, see `Escort`.
+    case whaleShark
+}
+
+/// Who swims along with the seal for a while.
+public enum Escort: Sendable { case salmon, hatchlings, whaleShark }
+
+/// Plants that grow densely in some zones.
+public enum Thicket: Sendable { case kelp, seagrass }
 
 public struct Friend: Equatable, Sendable {
     public let kind: FriendKind
     public let position: Vec2
     public let line: String
-    /// Said instead once the friend got what was missing: the dog the ball, the puffin the wool.
+    /// Said instead once the friend got what was missing: the dog the ball, the puffin the wool, the dugong colours.
     public let thanks: String?
     /// Only shows up once this culprit has been chased away.
     public let appearsAfterCulprit: Int?
@@ -230,15 +296,14 @@ public struct Friend: Equatable, Sendable {
 public struct Zone: Equatable, Sendable {
     public let name: String
     public let startX: Double
-    public var isKelpForest = false
-    /// Salmon swim along with the seal here.
-    public var hasSalmon = false
+    public var thicket: Thicket?
+    public var escort: Escort?
     /// How dark it is, from 0 (day) to 1 (nothing visible without light).
     public var darkness = 0.0
 }
 
 /// The part of the world a level lies in. Decides what the scenery looks like.
-public enum Place: Sendable { case arctic, venice, fjord }
+public enum Place: Sendable { case arctic, venice, fjord, reef }
 
 public struct Level: Sendable {
     public static let seabedY = 110.0
@@ -257,6 +322,8 @@ public struct Level: Sendable {
     public var currents: [Current] = []
     public var friends: [Friend] = []
     public var checkpoints: [Vec2] = []
+    /// Bleached corals. They get their colours back when a seal swims by.
+    public var corals: [Vec2] = []
 
     public init(place: Place = .arctic, length: Double, start: Vec2, goalX: Double) {
         self.place = place
@@ -269,10 +336,13 @@ public struct Level: Sendable {
 
     public func zone(at x: Double) -> Int? { zones.lastIndex { $0.startX <= x } }
 
-    /// Whether the zone at `x` has something special, like a kelp forest.
-    public func has(_ feature: KeyPath<Zone, Bool>, at x: Double) -> Bool {
-        zone(at: x).map { zones[$0][keyPath: feature] } ?? false
+    /// What is special about the zone at `x`, like its thicket.
+    public func feature<Feature>(_ feature: KeyPath<Zone, Feature?>, at x: Double) -> Feature? {
+        zone(at: x).flatMap { zones[$0][keyPath: feature] }
     }
+
+    /// How many corals have to be colourful before the dugong is happy.
+    public var coralGoal: Int { Int((Double(corals.count) * 0.7).rounded(.up)) }
 
     /// A level with darkness anywhere is a night level, with stars, lamps and lanterns.
     public var isNight: Bool { zones.contains { $0.darkness > 0 } }
@@ -286,9 +356,9 @@ public struct Level: Sendable {
         return previous + (zones[index].darkness - previous) * share
     }
 
-    /// Accessories that have their own place in the level: lying openly, or knitted by the puffin.
+    /// Accessories that have their own place in the level: lying openly, or given by the puffin or the dugong.
     var placedAccessories: Set<Accessory> {
-        Set(collectibles.compactMap { item in
+        Set(corals.isEmpty ? [] : [.mermaidTail]).union(collectibles.compactMap { item in
             switch item.kind {
             case .accessory(let accessory): accessory
             case .wool: .norwegianSweater
@@ -303,6 +373,18 @@ public struct Level: Sendable {
 extension Level {
     public mutating func add(_ kind: CollectibleKind, _ x: Double, _ y: Double) {
         collectibles.append(Collectible(kind: kind, position: Vec2(x, y)))
+    }
+
+    /// A treasure inside a giant clam on the sea floor.
+    public mutating func addClam(_ kind: CollectibleKind, _ x: Double, period: Double = 5, phase: Double = 0) {
+        collectibles.append(Collectible(
+            kind: kind, position: Vec2(x, Level.seabedY + 92), clam: Clam(period: period, phase: phase)
+        ))
+    }
+
+    /// A bleached coral, standing on the sea floor or with `foot` on a rock.
+    public mutating func addCoral(_ x: Double, foot: Double = Level.seabedY) {
+        corals.append(Vec2(x, foot + 80))
     }
 
     /// A row of fish. `arc` lifts the middle of the row, which makes jumps and dives.
@@ -350,6 +432,16 @@ extension Level {
         ))
     }
 
+    /// Lies in wait at `x` and darts `distance` ahead, to the left if negative.
+    public mutating func addHammerhead(
+        _ x: Double, _ y: Double, distance: Double, period: Double = 7, phase: Double = 0
+    ) {
+        hazards.append(Hazard(
+            kind: .hammerhead, origin: Vec2(x, y), shape: .box(half: Vec2(96, 34)),
+            motion: .lunge(distance: distance, period: period, phase: phase), culprit: nil
+        ))
+    }
+
     /// Bobs up and down. The tentacles count too, so the outline is taller than wide.
     public mutating func addJellyfish(_ x: Double, _ y: Double, travel: Double = 90, period: Double = 6) {
         hazards.append(Hazard(
@@ -388,6 +480,17 @@ extension Level {
         let culprit = culpritCount
         addBoat(.tourBoat, x)
         addDroppings([(.gelato, x - 200), (.coffeeCup, x - 30), (.crispPacket, x + 140)], from: 60, culprit: culprit)
+    }
+
+    /// Throws its anchor into the corals again and again, until it is caught doing it.
+    public mutating func addReefBoat(_ x: Double, period: Double = 7, phase: Double = 0) {
+        let culprit = culpritCount
+        addBoat(.reefBoat, x)
+        let hanging = Level.surfaceY - 80
+        hazards.append(Hazard(
+            kind: .shipAnchor, origin: Vec2(x - 235, hanging), shape: .circle(radius: 46),
+            motion: .plunge(depth: hanging - Level.seabedY - 45, period: period, phase: phase), culprit: culprit
+        ))
     }
 
     /// Far too big for the fjord. The hull is in the way, so one has to dive below it, and litter falls at both ends.

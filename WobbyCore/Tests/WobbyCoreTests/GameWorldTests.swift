@@ -418,10 +418,10 @@ private func hazard(_ kind: HazardKind, at position: Vec2, culprit: Int? = nil) 
             return (world, events)
         }
         let some = play([.red, .blue])
-        #expect(!some.events.contains(.sweaterKnitted))
+        #expect(!some.events.contains(.thanked(by: .puffin, with: .norwegianSweater)))
         #expect(some.world.line(of: some.world.level.friends[0]) == "Wolle?")
         let all = play(WoolColor.allCases)
-        #expect(all.events.count { $0 == .sweaterKnitted } == 1)
+        #expect(all.events.count { $0 == .thanked(by: .puffin, with: .norwegianSweater) } == 1)
         #expect(all.events.contains(.accessoryFound(.norwegianSweater)))
         #expect(all.world.line(of: all.world.level.friends[0]) == "Fertig!")
     }
@@ -462,8 +462,8 @@ private func hazard(_ kind: HazardKind, at position: Vec2, culprit: Int? = nil) 
 
     @Test func iceRumblesFallsFloatsAndMelts() {
         let motion = Motion.calve(height: 300, depth: 260, period: 10, phase: 0)
-        #expect(motion.isRumbling(at: 1) && motion.offset(at: 1).y == 300)
-        #expect(!motion.isRumbling(at: 4))
+        #expect(motion.isWarning(at: 1) && motion.offset(at: 1).y == 300)
+        #expect(!motion.isWarning(at: 4))
         #expect(abs(motion.offset(at: 4.6).y + 260) < 1)
         #expect(abs(motion.offset(at: 7).y) < 1)
         #expect(motion.visibility(at: 8) == 1 && motion.visibility(at: 9.9) < 0.1)
@@ -487,5 +487,84 @@ private func hazard(_ kind: HazardKind, at position: Vec2, culprit: Int? = nil) 
         var world = GameWorld(level: level)
         run(&world, seconds: 1.5)
         #expect(world.isGrounded)
+    }
+}
+
+@Suite struct Reef {
+    @Test func aCoralGetsItsColoursBackOnce() {
+        var world = GameWorld(level: emptyLevel { $0.addCoral(800) })
+        #expect(run(&world, seconds: 0.5).isEmpty)
+        #expect(world.revivedCorals.isEmpty)
+        let events = run(&world, seconds: 1, move: Vec2(0.7, -0.7)) + run(&world, seconds: 0.5, move: Vec2(-1, 0))
+        #expect(events.count { $0 == .coralRevived(0) } == 1)
+        #expect(world.score == GameWorld.Rules.coralPoints)
+    }
+
+    @Test func theDugongWaitsUntilEnoughCoralsAreColourful() {
+        func world(corals: Int) -> GameWorld {
+            GameWorld(level: emptyLevel { level in
+                level.start = Vec2(700, 200)
+                for _ in 0..<corals { level.addCoral(700) }
+                for _ in corals..<10 { level.addCoral(3_500) }
+                level.addFriend(.dugong, 900, 300, says: "Oh …", thanks: "So … bunt!")
+            })
+        }
+        var tooFew = world(corals: 6)
+        run(&tooFew, seconds: 0.5)
+        #expect(!tooFew.wardrobe.owned.contains(.mermaidTail))
+        #expect(tooFew.line(of: tooFew.level.friends[0]) == "Oh …")
+        var enough = world(corals: 7)
+        let events = run(&enough, seconds: 0.5)
+        #expect(events.count { $0 == .thanked(by: .dugong, with: .mermaidTail) } == 1)
+        #expect(enough.wardrobe.owned.contains(.mermaidTail))
+        #expect(enough.line(of: enough.level.friends[0]) == "So … bunt!")
+    }
+
+    @Test func aClamOnlyGivesItsPearlWhileOpen() {
+        var world = GameWorld(level: emptyLevel { level in
+            level.addClam(.pearl, 500, period: 4, phase: 0.65)
+            level.start = level.collectibles[0].position
+        })
+        #expect(run(&world, seconds: 1).isEmpty)
+        #expect(run(&world, seconds: 1).contains(.collected(.pearl, at: world.level.collectibles[0].position)))
+        #expect(world.score == GameWorld.Rules.pearlPoints)
+    }
+
+    @Test func aHammerheadWarnsBeforeItDartsAndComesBack() {
+        let motion = Motion.lunge(distance: -600, period: 10, phase: 0)
+        #expect(!motion.isWarning(at: 1) && motion.isWarning(at: 2) && motion.isWarning(at: 3.3))
+        #expect(motion.offset(at: 3.3).x == 0 && !motion.isWarning(at: 3.5))
+        #expect(abs(motion.offset(at: 4.7).x + 600) < 1)
+        #expect(motion.heading(at: 4) == -1 && motion.heading(at: 7) == 1)
+        #expect(abs(motion.offset(at: 9.99).x) < 1)
+    }
+
+    @Test func anAnchorRattlesFallsAndIsPulledUp() {
+        let motion = Motion.plunge(depth: 500, period: 10, phase: 0)
+        #expect(motion.offset(at: 3) == .zero && motion.isWarning(at: 3))
+        #expect(abs(motion.offset(at: 5).y + 500) < 1 && !motion.isWarning(at: 5))
+        #expect(abs(motion.offset(at: 9.99).y) < 1)
+    }
+
+    @Test func aPhotoStopsTheAnchor() {
+        var world = GameWorld(level: emptyLevel { level in
+            level.add(.camera, 500, 480)
+            level.addReefBoat(900)
+        })
+        run(&world, seconds: 0.1)
+        #expect(world.photoTarget == .culprit(0))
+        _ = world.step(frame, input: PlayerInput(photo: true))
+        #expect(world.level.hazards.allSatisfy { !world.isActive($0) })
+    }
+
+    @Test func theWhaleSharkCanBePhotographedWhereItSwimsAlong() {
+        var world = GameWorld(level: emptyLevel { level in
+            level.zones = [Zone(name: "Ritt", startX: 0, escort: .whaleShark), Zone(name: "Ende", startX: 900)]
+            level.add(.camera, 500, 480)
+        })
+        run(&world, seconds: 0.1)
+        #expect(world.photoTarget == .friend(.whaleShark))
+        _ = world.step(frame, input: PlayerInput(photo: true))
+        #expect(world.photoTarget == .nothing)
     }
 }

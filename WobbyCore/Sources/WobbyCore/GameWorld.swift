@@ -37,8 +37,10 @@ public enum GameEvent: Equatable, Sendable {
     case enteredWater
     case photo(PhotoTarget)
     case ballReturned
-    /// The puffin got all the wool and has knitted at record speed.
-    case sweaterKnitted
+    /// A bleached coral has its colours back.
+    case coralRevived(Int)
+    /// A friend got everything that was missing and says thank you with something to wear.
+    case thanked(by: FriendKind, with: Accessory)
     case finished
 }
 
@@ -66,6 +68,8 @@ public struct GameWorld: Sendable {
         public static let culpritPoints = 500
         public static let friendPoints = 50
         public static let ballPoints = 300
+        public static let pearlPoints = 100
+        public static let coralPoints = 20
         public static let sealRadius = 42.0
         static let pickupRadius = 82.0
         static let swimSpeed = 310.0
@@ -90,6 +94,8 @@ public struct GameWorld: Sendable {
         static let photoRange = 640.0
         /// How close the seal has to come before the dog catches the ball or the puffin takes the wool.
         static let throwRange = 420.0
+        /// How close to a bleached coral the seal has to swim.
+        static let coralRange = 215.0
     }
 
     public let level: Level
@@ -116,6 +122,8 @@ public struct GameWorld: Sendable {
     /// Friends who got what they were missing.
     public private(set) var happyFriends: Set<FriendKind> = []
     public private(set) var collected: Set<Int> = []
+    /// Corals that are colourful again.
+    public private(set) var revivedCorals: Set<Int> = []
     public private(set) var caughtCulprits: Set<Int> = []
     public private(set) var photographedFriends: Set<FriendKind> = []
     public private(set) var checkpoint: Int?
@@ -191,7 +199,9 @@ public struct GameWorld: Sendable {
             isPresent($0) && !photographedFriends.contains($0.kind)
                 && $0.position.distance(to: position) < Rules.photoRange * 0.6
         }
-        return friend.map { .friend($0.kind) } ?? .nothing
+        if let friend { return .friend(friend.kind) }
+        let isRiding = level.feature(\.escort, at: position.x) == .whaleShark
+        return isRiding && !photographedFriends.contains(.whaleShark) ? .friend(.whaleShark) : .nothing
     }
 
     /// 1 to 3 starfish, depending on how much of the level was discovered.
@@ -228,6 +238,7 @@ public struct GameWorld: Sendable {
         if input.photo { takePhoto(&events) }
         move(dt, input: input, events: &events)
         collect(&events)
+        reviveCorals(&events)
         checkHazards(&events)
         checkProgress(&events)
         return events
@@ -330,7 +341,8 @@ public struct GameWorld: Sendable {
     private mutating func collect(_ events: inout [GameEvent]) {
         for (index, item) in level.collectibles.enumerated()
         where abs(item.position.x - position.x) < Rules.pickupRadius && isAvailable(index) {
-            guard item.position.distance(to: position) < Rules.pickupRadius else { continue }
+            guard item.position.distance(to: position) < Rules.pickupRadius, item.clam?.isOpen(at: time) ?? true
+            else { continue }
             collected.insert(index)
             events.append(.collected(item.kind, at: item.position))
             apply(item.kind, index: index, events: &events)
@@ -368,6 +380,16 @@ public struct GameWorld: Sendable {
             hasBall = true
         case .wool(let color):
             wool.insert(color)
+        case .pearl:
+            score += Rules.pearlPoints
+        }
+    }
+
+    private mutating func reviveCorals(_ events: inout [GameEvent]) {
+        for (index, coral) in level.corals.enumerated()
+        where coral.distance(to: position) < Rules.coralRange && revivedCorals.insert(index).inserted {
+            score += Rules.coralPoints
+            events.append(.coralRevived(index))
         }
     }
 
@@ -477,6 +499,12 @@ public struct GameWorld: Sendable {
         }
     }
 
+    private mutating func thank(by friend: FriendKind, with accessory: Accessory, events: inout [GameEvent]) {
+        happyFriends.insert(friend)
+        find(accessory, events: &events)
+        events.append(.thanked(by: friend, with: accessory))
+    }
+
     private mutating func checkProgress(_ events: inout [GameEvent]) {
         if let reached = level.checkpoints.lastIndex(where: { $0.x <= position.x }), reached > checkpoint ?? -1 {
             checkpoint = reached
@@ -494,9 +522,10 @@ public struct GameWorld: Sendable {
         }
         if wool.count == WoolColor.allCases.count, isNear(.puffin) {
             wool = []
-            happyFriends.insert(.puffin)
-            find(.norwegianSweater, events: &events)
-            events.append(.sweaterKnitted)
+            thank(by: .puffin, with: .norwegianSweater, events: &events)
+        }
+        if !level.corals.isEmpty, revivedCorals.count >= level.coralGoal, !happyFriends.contains(.dugong), isNear(.dugong) {
+            thank(by: .dugong, with: .mermaidTail, events: &events)
         }
         if phase == .playing, position.x >= level.goalX {
             phase = .finished

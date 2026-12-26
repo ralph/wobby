@@ -21,6 +21,7 @@ struct AccessoryFit {
             AccessoryFit(x: 0.77, y: 0.72, width: 0.27, angle: 0)
         // The opening has to lie exactly on the eye.
         case .carnivalMask where seal == .marieke: AccessoryFit(x: 0.758, y: 0.786, width: 0.40, angle: 0)
+        case .divingMask where seal == .marieke: AccessoryFit(x: 0.768, y: 0.86, width: 0.38, angle: 0)
         case .crown: AccessoryFit(x: 0.78, y: 1.01, width: 0.18, angle: -0.1)
         case .bow: AccessoryFit(x: 0.71, y: 0.95, width: 0.18, angle: 0.31)
         case .flowerWreath: AccessoryFit(x: 0.79, y: 0.96, width: 0.25, angle: -0.21)
@@ -39,6 +40,9 @@ struct AccessoryFit {
         case .norwegianSweater where seal == .marieke:
             AccessoryFit(x: 0.548, y: 0.485, width: 0.58, angle: 0, hugsBody: true)
         case .norwegianSweater: AccessoryFit(x: 0.544, y: 0.498, width: 0.561, angle: 0, hugsBody: true)
+        case .divingMask: AccessoryFit(x: 0.763, y: 0.853, width: 0.339, angle: 0)
+        case .sharkFin: AccessoryFit(x: 0.447, y: 0.6, width: 0.207, angle: 0)
+        case .mermaidTail: AccessoryFit(x: 0.245, y: 0.503, width: 0.555, angle: 0, hugsBody: true)
         }
     }
 }
@@ -50,7 +54,7 @@ extension Accessory {
     /// The accessory lying on its own. Some look different then, because their inside is visible.
     var iconName: String {
         switch self {
-        case .scarf, .rainbowBracelet, .sparkleBracelet, .tutu, .norwegianSweater: "icon_" + rawValue
+        case .scarf, .rainbowBracelet, .sparkleBracelet, .tutu, .norwegianSweater, .sharkFin, .mermaidTail: "icon_" + rawValue
         default: artName
         }
     }

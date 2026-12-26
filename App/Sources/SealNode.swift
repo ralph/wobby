@@ -119,6 +119,7 @@ extension Slot {
         switch self {
         case .body: 0.5
         case .waist, .flipper: 1
+        case .back: 1.5
         case .neck: 2
         case .eyes: 3
         case .head: 4

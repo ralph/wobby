@@ -18,6 +18,9 @@ enum Palette {
     static let nightLow = UIColor(red: 0.16, green: 0.24, blue: 0.48, alpha: 1)
     static let dusk = UIColor(red: 0.42, green: 0.35, blue: 0.66, alpha: 1)
     static let duskLow = UIColor(red: 1.00, green: 0.66, blue: 0.50, alpha: 1)
+    /// Multiplied with the turquoise water in the evening.
+    static let duskWater = UIColor(red: 1.00, green: 0.72, blue: 0.82, alpha: 1)
+    static let duskWaterLow = UIColor(red: 0.95, green: 0.52, blue: 0.86, alpha: 1)
     /// Multiplied with paintings of daylight scenery to make them nightly.
     static let moonlight = UIColor(red: 0.38, green: 0.46, blue: 0.86, alpha: 1)
     static let glow = UIColor(red: 0.50, green: 1.00, blue: 0.85, alpha: 1)
@@ -25,6 +28,7 @@ enum Palette {
     static let auroraHigh = UIColor(red: 0.45, green: 0.25, blue: 0.80, alpha: 1)
     static let lamp = UIColor(red: 1.00, green: 0.86, blue: 0.50, alpha: 1)
     static let sea = UIColor(red: 0.10, green: 0.62, blue: 0.72, alpha: 1)
+    static let rope = UIColor(red: 0.45, green: 0.34, blue: 0.28, alpha: 1)
 }
 
 /// Drawing order from back to front.
@@ -98,6 +102,12 @@ extension SKTexture {
         CGGradient(colorsSpace: nil, colors: [first.cgColor, last.cgColor] as CFArray, locations: nil)
     }
 
+    /// Fills downwards with a colour that fades out.
+    static func fade(_ color: UIColor, from top: CGFloat, to bottom: CGFloat, in context: CGContext) {
+        guard let gradient = gradient(from: color, to: color.withAlphaComponent(0)) else { return }
+        context.drawLinearGradient(gradient, start: CGPoint(x: 0, y: top), end: CGPoint(x: 0, y: bottom), options: [])
+    }
+
     static func verticalGradient(_ name: String, from top: UIColor, to bottom: UIColor) -> SKTexture {
         drawn(name, size: CGSize(width: 4, height: 256)) { context in
             guard let gradient = gradient(from: top, to: bottom) else { return }
@@ -136,6 +146,15 @@ extension SKTexture {
             context.clip()
             guard let gradient = gradient(from: UIColor(white: 1, alpha: 0.6), to: UIColor(white: 1, alpha: 0)) else { return }
             context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
+        }
+    }
+
+    static var coralEgg: SKTexture {
+        drawn("coralEgg", size: CGSize(width: 24, height: 24)) { context in
+            context.setFillColor(UIColor(red: 1, green: 0.55, blue: 0.68, alpha: 1).cgColor)
+            context.fillEllipse(in: CGRect(x: 2, y: 2, width: 20, height: 20))
+            context.setFillColor(UIColor(red: 1, green: 0.85, blue: 0.88, alpha: 1).cgColor)
+            context.fillEllipse(in: CGRect(x: 6, y: 5, width: 8, height: 7))
         }
     }
 

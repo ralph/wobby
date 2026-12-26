@@ -8,6 +8,8 @@ final class HUD: SKNode {
     private let lives = HUD.counter()
     private let fish = HUD.counter()
     private let shells = HUD.counter()
+    /// Only where there are corals to wake.
+    private let corals: FriendlyLabel?
     private let score = FriendlyLabel("0", size: 46, color: Palette.sun)
     private let left = SKNode()
     private let right = SKNode()
@@ -22,7 +24,8 @@ final class HUD: SKNode {
         }
     }
 
-    init(seal: SealCharacter) {
+    init(seal: SealCharacter, countsCorals: Bool) {
+        corals = countsCorals ? HUD.counter() : nil
         livesIcon = SKSpriteNode(art: seal.rawValue + "_face", height: 52)
         super.init()
         for index in 0..<GameWorld.Rules.maxHearts {
@@ -36,9 +39,11 @@ final class HUD: SKNode {
         left.addChild(livesIcon)
         left.addChild(lives)
 
-        for (index, entry) in [("fishGolden", fish), ("shell", shells)].enumerated() {
+        let counters = [("fishGolden", fish), ("shell", shells)] + (corals.map { [("reefCoral2", $0)] } ?? [])
+        for (index, entry) in counters.enumerated() {
             let y = CGFloat(-92)
-            let x = CGFloat(index) * -140 - 90
+            // The corals need room for their goal.
+            let x = CGFloat(index) * -140 - (index == 2 ? 145 : 90)
             let icon = SKSpriteNode(art: entry.0, height: 38)
             icon.position = CGPoint(x: x, y: y)
             entry.1.position = CGPoint(x: x + 34, y: y)
@@ -83,6 +88,7 @@ final class HUD: SKNode {
         lives.string = "× \(world.lives)"
         fish.string = "\(world.fish)"
         shells.string = "\(world.shells)"
+        corals?.string = "\(world.revivedCorals.count)/\(world.level.coralGoal)"
         score.string = "\(world.score)"
     }
 
