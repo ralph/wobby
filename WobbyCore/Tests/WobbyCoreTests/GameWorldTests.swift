@@ -406,3 +406,86 @@ private func hazard(_ kind: HazardKind, at position: Vec2, culprit: Int? = nil) 
         #expect(world.line(of: world.level.friends[0]) == "Mein Ball!")
     }
 }
+
+@Suite struct Norway {
+    @Test func thePuffinKnitsOnlyWithAllThreeColours() {
+        func play(_ colours: [WoolColor]) -> (world: GameWorld, events: [GameEvent]) {
+            var world = GameWorld(level: emptyLevel {
+                for colour in colours { $0.add(.wool(colour), 500, 480) }
+                $0.addFriend(.puffin, 1500, 1000, says: "Wolle?", thanks: "Fertig!")
+            })
+            let events = run(&world, seconds: 5, move: Vec2(1, 0))
+            return (world, events)
+        }
+        let some = play([.red, .blue])
+        #expect(!some.events.contains(.sweaterKnitted))
+        #expect(some.world.line(of: some.world.level.friends[0]) == "Wolle?")
+        let all = play(WoolColor.allCases)
+        #expect(all.events.count { $0 == .sweaterKnitted } == 1)
+        #expect(all.events.contains(.accessoryFound(.norwegianSweater)))
+        #expect(all.world.line(of: all.world.level.friends[0]) == "Fertig!")
+    }
+
+    @Test func aGiftNeverHoldsTheSweater() {
+        for start in 0..<20 {
+            var world = GameWorld(level: emptyLevel { $0.add(.gift, 700, 480) })
+            run(&world, seconds: Double(start) * frame)
+            run(&world, seconds: 1, move: Vec2(1, 0))
+            #expect(world.wardrobe.owned.count == 1)
+            #expect(!world.wardrobe.owned.contains(.norwegianSweater))
+        }
+    }
+
+    @Test func theCruiseShipBlocksTheWayUntilAPhotoFromBelowSendsItHome() {
+        func world(startingAt y: Double) -> GameWorld {
+            var level = emptyLevel {
+                $0.add(.camera, 1_000, y)
+                $0.addCruiseShip(2_000)
+                $0.hazards = []
+            }
+            level.start = Vec2(1_000, y)
+            return GameWorld(level: level)
+        }
+        var blocked = world(startingAt: 750)
+        run(&blocked, seconds: 4, move: Vec2(1, 0))
+        #expect(blocked.position.x < 1_340)
+        #expect(blocked.photoTarget == .nothing)
+
+        var diver = world(startingAt: 480)
+        run(&diver, seconds: 3, move: Vec2(1, 0))
+        run(&diver, seconds: 1, move: Vec2(0, 1))
+        #expect(diver.position.y < 620)
+        #expect(diver.step(frame, input: PlayerInput(photo: true)).contains(.photo(.culprit(0))))
+        run(&diver, seconds: 1, move: Vec2(0, 1))
+        #expect(diver.position.y > 800)
+    }
+
+    @Test func iceRumblesFallsFloatsAndMelts() {
+        let motion = Motion.calve(height: 300, depth: 260, period: 10, phase: 0)
+        #expect(motion.isRumbling(at: 1) && motion.offset(at: 1).y == 300)
+        #expect(!motion.isRumbling(at: 4))
+        #expect(abs(motion.offset(at: 4.6).y + 260) < 1)
+        #expect(abs(motion.offset(at: 7).y) < 1)
+        #expect(motion.visibility(at: 8) == 1 && motion.visibility(at: 9.9) < 0.1)
+        // Never jumps while it can be seen.
+        for time in stride(from: 0.0, to: 9.9, by: frame) {
+            #expect(abs(motion.offset(at: time + frame).y - motion.offset(at: time).y) < 20)
+        }
+    }
+
+    @Test func aWaterfallPushesDown() {
+        var level = emptyLevel { $0.addWaterfall(500) }
+        level.start = Vec2(500, 750)
+        var world = GameWorld(level: level)
+        run(&world, seconds: 1)
+        #expect(world.position.y < 550)
+    }
+
+    @Test func theSealRestsOnAPier() {
+        var level = emptyLevel { $0.addPier(500) }
+        level.start = Vec2(500, 1050)
+        var world = GameWorld(level: level)
+        run(&world, seconds: 1.5)
+        #expect(world.isGrounded)
+    }
+}

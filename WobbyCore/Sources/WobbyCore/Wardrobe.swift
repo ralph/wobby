@@ -12,7 +12,7 @@ public enum SealCharacter: String, Codable, CaseIterable, Sendable {
 }
 
 /// Where on the seal an accessory is worn. Only one accessory fits per slot.
-public enum Slot: Sendable { case head, eyes, neck, flipper, waist }
+public enum Slot: Sendable { case head, eyes, neck, flipper, waist, body }
 
 public enum Accessory: String, Codable, CaseIterable, Sendable {
     case crown, bow, flowerWreath, sailorHat, headlamp, gondolierHat
@@ -20,6 +20,7 @@ public enum Accessory: String, Codable, CaseIterable, Sendable {
     case pearlNecklace, shellNecklace, scarf
     case rainbowBracelet, sparkleBracelet
     case tutu
+    case norwegianSweater
 
     public var slot: Slot {
         switch self {
@@ -28,6 +29,7 @@ public enum Accessory: String, Codable, CaseIterable, Sendable {
         case .pearlNecklace, .shellNecklace, .scarf: .neck
         case .rainbowBracelet, .sparkleBracelet: .flipper
         case .tutu: .waist
+        case .norwegianSweater: .body
         }
     }
 
@@ -48,6 +50,7 @@ public enum Accessory: String, Codable, CaseIterable, Sendable {
         case .rainbowBracelet: "Regenbogen-Armband"
         case .sparkleBracelet: "Glitzer-Armband"
         case .tutu: "Röckchen"
+        case .norwegianSweater: "Norwegerpullover"
         }
     }
 }

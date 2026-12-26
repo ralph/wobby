@@ -66,12 +66,12 @@ public struct AutoPilot: Sendable {
         // Must outweigh the jump in distance to the next treasure, or the bot would hover next to this one.
         let loot = Double(future.collected.count - world.collected.count) * 300
             + (future.hasCamera && !world.hasCamera ? 1500 : 0) + (future.hasBall && !world.hasBall ? 1500 : 0)
+            + Double(future.wool.count - world.wool.count) * 1500
         let distance = treasures.lazy
             .filter { !future.collected.contains($0.offset) }
             .map { treasure in
-                // Without camera or ball a whole part of the level is lost, so they are worth a longer way.
-                let isKey = treasure.element.kind == .camera || treasure.element.kind == .ball
-                return treasure.element.position.distance(to: future.position) - (isKey ? 800 : 0)
+                // Key things are worth a longer way.
+                treasure.element.position.distance(to: future.position) - (treasure.element.kind.isKey ? 800 : 0)
             }
             .min()
         // With no treasure in sight only the way forward counts.
