@@ -401,7 +401,7 @@ private func hazard(_ kind: HazardKind, at position: Vec2, culprit: Int? = nil) 
         var events: [GameEvent] = []
         for _ in 0..<300 { events += world.step(frame, input: PlayerInput(move: Vec2(1, 0))) }
         #expect(events.count { $0 == .ballReturned } == 1)
-        #expect(!world.hasBall && world.hasReturnedBall)
+        #expect(!world.hasBall && world.happyFriends.contains(.dog))
         #expect(world.score == GameWorld.Rules.ballPoints)
         #expect(world.line(of: world.level.friends[0]) == "Mein Ball!")
     }

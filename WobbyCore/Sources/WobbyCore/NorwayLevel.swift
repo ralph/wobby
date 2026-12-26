@@ -119,7 +119,7 @@ extension Level {
     private mutating func addSalmonStream() {
         addCheckpoint(14_720, robbieSays: "Der Lachsstrom! Häng dich dran, die Lachse kennen den Weg!")
         zones.append(Zone(name: "Lachsstrom", startX: 14_870, hasSalmon: true))
-        currents.append(Current(box: Box(center: Vec2(15_800, 560), half: Vec2(850, 260)), push: Vec2(330, 0)))
+        addStream(15_800, 560, halfWidth: 850)
         add(.star, 14_980, 560)
         for index in 0..<3 {
             let x = 15_100 + Double(index) * 520

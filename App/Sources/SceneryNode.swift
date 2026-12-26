@@ -10,6 +10,9 @@ struct PlaceLook {
     var plants = ["kelp", "seaweed", "coralPink", "coralTube", "coralBrain", "coralFan"]
     var party = "party"
 
+    /// How much higher than the seal the camera looks. A city or mountains above the water are worth it.
+    var cameraLift: CGFloat { skyline == nil ? 40 : 130 }
+
     /// Big pictures that are not part of the sprites.
     var backgrounds: [String] { [water] + (skyline.map { [$0.0, $0.1] } ?? []) }
 
@@ -38,7 +41,7 @@ struct PlaceLook {
 /// Everything that is only there to look nice: sky, water, sea floor, plants and light.
 final class SceneryNode: SKNode {
     private let level: Level
-    private let look: PlaceLook
+    let look: PlaceLook
     /// Layers that follow the camera partly, which creates depth.
     private var parallax: [(node: SKNode, factor: CGFloat, tileWidth: CGFloat)] = []
     private let backdrop = SKNode()
@@ -235,7 +238,7 @@ final class SceneryNode: SKNode {
         var x = 120.0
         while x < level.length {
             let name = look.plants[Int.random(in: 0..<look.plants.count, using: &random)]
-            let isKelpForest = level.zone(at: x).map { level.zones[$0].isKelpForest } ?? false
+            let isKelpForest = level.has(\.isKelpForest, at: x)
             let art = isKelpForest && Bool.random(using: &random) ? "kelp" : name
             let height = Double.random(in: art == "kelp" ? 200...360 : 90...170, using: &random)
             let plant = SKSpriteNode(art: art, height: height)
@@ -300,8 +303,8 @@ final class SceneryNode: SKNode {
     }
 
     private func addCurrents() {
-        for current in level.currents where current.isWaterfall { addWaterfall(current) }
-        for current in level.currents where !current.isWaterfall {
+        for current in level.currents {
+            if current.isWaterfall { addWaterfall(current); continue }
             let streaks = SKEmitterNode()
             streaks.particleTexture = .bubble
             streaks.particleBirthRate = current.box.half.x / 20
@@ -344,7 +347,7 @@ final class SceneryNode: SKNode {
         cliff.zPosition = Layer.things - 3
         nearby.add(cliff)
 
-        let water = SKEmitterNode.bubbles(rate: 60, speed: 330)
+        let water = SKEmitterNode.bubbles(rate: 40, speed: 330)
         water.emissionAngle = -.pi / 2
         water.emissionAngleRange = 0.12
         water.particleLifetime = box.half.y * 2 / 330
@@ -357,7 +360,7 @@ final class SceneryNode: SKNode {
         water.advanceSimulationTime(1.5)
         nearby.add(water)
 
-        let spray = SKEmitterNode.bubbles(rate: 45, speed: 110)
+        let spray = SKEmitterNode.bubbles(rate: 30, speed: 110)
         spray.particleTexture = .glow
         spray.particleLifetime = 0.7
         spray.particlePositionRange = CGVector(dx: box.half.x * 2, dy: 12)

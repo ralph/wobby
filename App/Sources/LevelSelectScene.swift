@@ -86,15 +86,15 @@ final class LevelSelectScene: GameScene {
 
     /// One or more rows, whichever shows the cards bigger. Wide phones get one, an iPad gets two.
     private func arrangeCards(in room: CGSize) {
+        func columns(_ rows: Int) -> Int { (cards.count + rows - 1) / rows }
         func scale(_ rows: Int) -> CGFloat {
-            let columns = (cards.count + rows - 1) / rows
-            return min(
+            min(
                 1, room.height / (CGFloat(rows) * Self.cardSpacing.height),
-                room.width / (CGFloat(columns) * Self.cardSpacing.width)
+                room.width / (CGFloat(columns(rows)) * Self.cardSpacing.width)
             )
         }
         let rows = scale(2) > scale(1) ? 2 : 1
-        let columns = (cards.count + rows - 1) / rows
+        let columns = columns(rows)
         for (index, card) in cards.enumerated() {
             card.position = CGPoint(
                 x: (CGFloat(index % columns) - CGFloat(columns - 1) / 2) * Self.cardSpacing.width,

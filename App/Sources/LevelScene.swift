@@ -157,8 +157,7 @@ final class LevelScene: GameScene {
         let halfWidth = size.width / 2
         let halfHeight = size.height / 2
         let lookAhead = world.facesRight ? 170.0 : -170.0
-        // A city or mountains above the water are worth a look.
-        let lift = world.level.place == .arctic ? 40.0 : 130
+        let lift = scenery.look.cameraLift
         let lowest = halfHeight - 50
         let highest = max(Level.topY + 40 - halfHeight, lowest)
         let target = CGPoint(
@@ -259,9 +258,7 @@ final class LevelScene: GameScene {
 
     /// The seal slips into the new pullover at once.
     private func putOnSweater() {
-        if !game.progress.wardrobe.outfit(of: seal.seal).contains(.norwegianSweater) {
-            game.progress.wardrobe.toggle(.norwegianSweater, on: seal.seal)
-        }
+        game.progress.wardrobe.wear(.norwegianSweater, on: seal.seal)
         seal.wear(game.progress.wardrobe.outfit(of: seal.seal))
         burst(.sparkle, count: 24, at: seal.position, color: Palette.sun)
     }

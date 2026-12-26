@@ -305,7 +305,8 @@ final class LevelObjects: SKNode {
                 rumbling.remove(index)
                 continue
             }
-            guard rumbling.insert(index).inserted, abs(entry.node.position.x - world.position.x) < 700 else { continue }
+            // Whoever comes closer while it already rumbles gets the warning too.
+            guard abs(entry.node.position.x - world.position.x) < 700, rumbling.insert(index).inserted else { continue }
             Sound.shared.play(.rumble)
             let crumbs = SKEmitterNode.burst(.sparkle, count: 14, color: .white)
             crumbs.yAcceleration = -500
@@ -448,13 +449,7 @@ final class LevelObjects: SKNode {
 }
 
 extension WoolColor {
-    var artName: String {
-        switch self {
-        case .red: "woolRed"
-        case .white: "woolWhite"
-        case .blue: "woolBlue"
-        }
-    }
+    var artName: String { "wool" + rawValue.capitalized }
 
     var displayName: String {
         switch self {

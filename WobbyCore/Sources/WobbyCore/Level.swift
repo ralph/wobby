@@ -211,9 +211,8 @@ public struct Solid: Equatable, Sendable {
 public struct Current: Equatable, Sendable {
     public let box: Box
     public let push: Vec2
-
-    /// Water that falls into the sea from above.
-    public var isWaterfall: Bool { push.y < 0 }
+    /// Falls into the sea from above.
+    public var isWaterfall = false
 }
 
 public enum FriendKind: String, Sendable { case robbie, tilda, karlo, walfried, dog, puffin }
@@ -270,6 +269,11 @@ public struct Level: Sendable {
 
     public func zone(at x: Double) -> Int? { zones.lastIndex { $0.startX <= x } }
 
+    /// Whether the zone at `x` has something special, like a kelp forest.
+    public func has(_ feature: KeyPath<Zone, Bool>, at x: Double) -> Bool {
+        zone(at: x).map { zones[$0][keyPath: feature] } ?? false
+    }
+
     /// A level with darkness anywhere is a night level, with stars, lamps and lanterns.
     public var isNight: Bool { zones.contains { $0.darkness > 0 } }
 
@@ -283,7 +287,7 @@ public struct Level: Sendable {
     }
 
     /// Accessories that have their own place in the level: lying openly, or knitted by the puffin.
-    var openAccessories: Set<Accessory> {
+    var placedAccessories: Set<Accessory> {
         Set(collectibles.compactMap { item in
             switch item.kind {
             case .accessory(let accessory): accessory
@@ -421,10 +425,15 @@ extension Level {
         ))
     }
 
+    /// Carries everybody along to the right.
+    public mutating func addStream(_ x: Double, _ y: Double, halfWidth: Double) {
+        currents.append(Current(box: Box(center: Vec2(x, y), half: Vec2(halfWidth, 260)), push: Vec2(330, 0)))
+    }
+
     /// Pushes down everybody who swims through it near the surface.
     public mutating func addWaterfall(_ x: Double) {
         currents.append(Current(
-            box: Box(center: Vec2(x, Level.surfaceY - 180), half: Vec2(55, 180)), push: Vec2(0, -270)
+            box: Box(center: Vec2(x, Level.surfaceY - 180), half: Vec2(55, 180)), push: Vec2(0, -270), isWaterfall: true
         ))
     }
 

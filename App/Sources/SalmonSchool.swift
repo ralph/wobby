@@ -21,7 +21,7 @@ final class SalmonSchool: SKNode {
 
     /// Lets the school join, follow and, once its part of the level is over, swim ahead and away.
     func update(_ world: GameWorld, deltaTime: TimeInterval) {
-        let isHere = world.level.zone(at: world.position.x).map { world.level.zones[$0].hasSalmon } ?? false
+        let isHere = world.level.has(\.hasSalmon, at: world.position.x)
         if school.isEmpty {
             guard isHere else { return }
             gather(around: world.position.x)

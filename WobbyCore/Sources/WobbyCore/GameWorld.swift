@@ -111,10 +111,10 @@ public struct GameWorld: Sendable {
     public private(set) var hasShield = false
     /// Balanced on the nose until the dog is near.
     public private(set) var hasBall = false
-    public private(set) var hasReturnedBall = false
     /// Wool on its way to the puffin.
     public private(set) var wool: Set<WoolColor> = []
-    public private(set) var hasDeliveredWool = false
+    /// Friends who got what they were missing.
+    public private(set) var happyFriends: Set<FriendKind> = []
     public private(set) var collected: Set<Int> = []
     public private(set) var caughtCulprits: Set<Int> = []
     public private(set) var photographedFriends: Set<FriendKind> = []
@@ -174,12 +174,7 @@ public struct GameWorld: Sendable {
 
     /// What a friend has to say right now.
     public func line(of friend: Friend) -> String {
-        let isHappy = switch friend.kind {
-        case .dog: hasReturnedBall
-        case .puffin: hasDeliveredWool
-        case .robbie, .tilda, .karlo, .walfried: false
-        }
-        return isHappy ? friend.thanks ?? friend.line : friend.line
+        happyFriends.contains(friend.kind) ? friend.thanks ?? friend.line : friend.line
     }
 
     /// What a photo taken right now would show.
@@ -389,8 +384,8 @@ public struct GameWorld: Sendable {
 
     /// Holds a missing accessory, but never one that has its own place in this or another level.
     private mutating func openGift(index: Int, events: inout [GameEvent]) {
-        let onDisplay = LevelID.allCases.reduce(level.openAccessories) { $0.union($1.level.openAccessories) }
-        let missing = Accessory.allCases.filter { !wardrobe.owned.contains($0) && !onDisplay.contains($0) }
+        let placed = LevelID.allCases.reduce(level.placedAccessories) { $0.union($1.level.placedAccessories) }
+        let missing = Accessory.allCases.filter { !wardrobe.owned.contains($0) && !placed.contains($0) }
         if missing.isEmpty {
             score += Rules.giftPoints
             events.append(.giftBonus)
@@ -493,13 +488,13 @@ public struct GameWorld: Sendable {
         }
         if hasBall, isNear(.dog) {
             hasBall = false
-            hasReturnedBall = true
+            happyFriends.insert(.dog)
             score += Rules.ballPoints
             events.append(.ballReturned)
         }
         if wool.count == WoolColor.allCases.count, isNear(.puffin) {
             wool = []
-            hasDeliveredWool = true
+            happyFriends.insert(.puffin)
             find(.norwegianSweater, events: &events)
             events.append(.sweaterKnitted)
         }

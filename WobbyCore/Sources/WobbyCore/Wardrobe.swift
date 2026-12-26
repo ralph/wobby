@@ -74,12 +74,16 @@ public struct Wardrobe: Codable, Equatable, Sendable {
 
     /// Puts the accessory on, or takes it off if the seal already wears it.
     public mutating func toggle(_ accessory: Accessory, on seal: SealCharacter) {
-        guard owned.contains(accessory) else { return }
-        var outfit = outfit(of: seal)
-        if outfit.remove(accessory) == nil {
-            outfit = outfit.filter { $0.slot != accessory.slot }
-            outfit.insert(accessory)
+        if outfit(of: seal).contains(accessory) {
+            outfits[seal.rawValue]?.remove(accessory)
+        } else {
+            wear(accessory, on: seal)
         }
-        outfits[seal.rawValue] = outfit
+    }
+
+    /// Puts it on, in place of whatever else is worn there.
+    public mutating func wear(_ accessory: Accessory, on seal: SealCharacter) {
+        guard owned.contains(accessory) else { return }
+        outfits[seal.rawValue] = outfit(of: seal).filter { $0.slot != accessory.slot }.union([accessory])
     }
 }
