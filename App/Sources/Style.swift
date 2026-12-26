@@ -72,6 +72,10 @@ extension SKTexture {
         sprites.preload { @Sendable in }
     }
 
+    static func preload(_ names: [String]) {
+        SKTexture.preload(names.map(art)) { @Sendable in }
+    }
+
     static func art(_ name: String) -> SKTexture {
         if let texture = cache[name] { return texture }
         let texture = spriteNames.contains(name) ? sprites.textureNamed(name) : SKTexture(imageNamed: name)

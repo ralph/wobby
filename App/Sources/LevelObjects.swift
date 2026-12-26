@@ -259,15 +259,16 @@ final class LevelObjects: SKNode {
             node.position = CGPoint(hazard.position(at: world.time))
             switch hazard.motion {
             case .still, .sway: break
-            case .patrol: node.xScale = abs(node.xScale) * (hazard.motion.movesRight(at: world.time) ? -1 : 1)
+            case .patrol: node.xScale = abs(node.xScale) * -hazard.motion.heading(at: world.time)
             case .cruise: node.xScale = Self.turnScale(of: hazard.motion, at: world.time)
             // Those of a caught boat fade out for good.
             case .sink: if world.isActive(hazard) { node.alpha = hazard.motion.visibility(at: world.time) }
             }
         }
-        for (boat, node, _) in boats {
+        for (boat, node, beam) in boats {
+            beam?.zRotation = 0.3 * sin(world.time * 0.7 + boat.origin)
             // Whoever was caught flees and no longer follows the usual route.
-            guard case .cruise = boat.motion, !(boat.culprit.map(world.caughtCulprits.contains) ?? false) else { continue }
+            guard !world.hasCaught(boat.culprit) else { continue }
             node.position.x = boat.x(at: world.time)
             node.xScale = Self.turnScale(of: boat.motion, at: world.time)
         }
@@ -279,9 +280,6 @@ final class LevelObjects: SKNode {
         for (index, node) in collectibles where !world.isAvailable(index) {
             node.removeFromParent()
             collectibles[index] = nil
-        }
-        for (boat, _, beam) in boats {
-            beam?.zRotation = 0.3 * sin(world.time * 0.7 + boat.origin)
         }
         updateSpeech(world)
     }

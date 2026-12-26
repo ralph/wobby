@@ -50,9 +50,8 @@ magick $A/worn.webp -crop 335x1024+0+0 +repage $T/w1.png; sprite $T/w1.png acc_t
 magick $A/worn.webp -crop 425x1024+335+0 +repage $T/w2.png; sprite $T/w2.png acc_scarf 420
 sheet $A/hazards.webp 3 2 320 plasticBag sixPackRing bottle crispPacket hook propeller
 magick $A/seabed.webp -channel A -level 40%,95% +channel -trim +repage -strip PNG32:$T/seabed.png; put $T/seabed.png seabed $CAT png
-magick $A/bg_far.webp -strip -quality 90 $T/bg_far.jpg; put $T/bg_far.jpg bg_far $CAT jpg
+for n in bg_far bg_lagoon; do magick $A/$n.webp -strip -quality 90 $T/$n.jpg; put $T/$n.jpg $n $CAT jpg; done
 [[ -f $A/title.webp ]] && { magick $A/title.webp -strip -quality 90 $T/title.jpg; put $T/title.jpg title $CAT jpg; }
-magick $A/bg_lagoon.webp -strip -quality 90 $T/bg_lagoon.jpg; put $T/bg_lagoon.jpg bg_lagoon $CAT jpg
 for n in A B; do magick $A/skyline$n.webp $CLEAN -fill '#d3e6ee' -colorize 24 -strip PNG32:$T/skyline$n.png; put $T/skyline$n.png skyline$n $CAT png; done
 for n in wayToTheParty lanternNight venice; do magick $A/card_$n.webp -resize 960x640^ -gravity center -extent 960x640 -strip -quality 88 $T/card_$n.jpg; put $T/card_$n.jpg card_$n $CAT jpg; done
 mkdir -p $CAT/LaunchBackground.colorset

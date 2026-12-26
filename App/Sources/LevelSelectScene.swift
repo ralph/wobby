@@ -29,6 +29,8 @@ final class LevelSelectScene: GameScene {
         let newest = LevelID.allCases.lastIndex(where: game.progress.isOpen) ?? 0
         menu.set(cards + [backButton], focus: cards[newest])
         super.didMove(to: view)
+        // Big pictures that are not part of the sprites. Loaded now, they do not delay the start of the level.
+        if game.progress.isOpen(.venice) { SKTexture.preload(["bg_lagoon", "skylineA", "skylineB"]) }
     }
 
     private func card(for id: LevelID) -> MenuButton {

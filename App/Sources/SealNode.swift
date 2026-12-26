@@ -55,6 +55,9 @@ final class SealNode: SKNode {
         }
     }
 
+    /// Where the ball is right now, or the seal herself if she has none.
+    func ballPosition(in node: SKNode) -> CGPoint { node.convert(ball?.position ?? .zero, from: self) }
+
     func show(_ mood: Mood, for seconds: TimeInterval) {
         moodUntil = clock + seconds
         setMood(mood)

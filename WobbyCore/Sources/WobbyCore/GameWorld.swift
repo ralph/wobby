@@ -152,8 +152,11 @@ public struct GameWorld: Sendable {
     public var isDashing: Bool { time < dashUntil }
 
     public func isActive(_ hazard: Hazard) -> Bool {
-        hazard.culprit.map { !caughtCulprits.contains($0) } ?? true
+        !hasCaught(hazard.culprit)
     }
+
+    /// False for everybody who behaves.
+    public func hasCaught(_ culprit: Int?) -> Bool { culprit.map(caughtCulprits.contains) ?? false }
 
     /// False for what was collected already, and for spare cameras once there is one.
     public func isAvailable(_ collectible: Int) -> Bool {
@@ -161,7 +164,7 @@ public struct GameWorld: Sendable {
     }
 
     public func isPresent(_ friend: Friend) -> Bool {
-        friend.appearsAfterCulprit.map(caughtCulprits.contains) ?? true
+        friend.appearsAfterCulprit == nil || hasCaught(friend.appearsAfterCulprit)
     }
 
     /// What a friend has to say right now.
@@ -174,7 +177,7 @@ public struct GameWorld: Sendable {
         guard hasCamera else { return .nothing }
         func distance(_ boat: Boat) -> Double { abs(boat.x(at: time) - position.x) }
         let culprits = level.boats.filter { boat in
-            boat.culprit.map { !caughtCulprits.contains($0) } ?? false && distance(boat) < Rules.photoRange
+            boat.culprit != nil && !hasCaught(boat.culprit) && distance(boat) < Rules.photoRange
         }
         if let culprit = culprits.min(by: { distance($0) < distance($1) })?.culprit {
             return .culprit(culprit)

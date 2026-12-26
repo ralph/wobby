@@ -124,6 +124,7 @@ final class LevelScene: GameScene {
         turn(seal, to: world.facesRight ? angle : -angle, deltaTime: deltaTime)
         seal.swim(deltaTime: deltaTime, effort: min(velocity.length / 320, 1.6))
         seal.alpha = world.isSafe && Int(world.time * 10).isMultiple(of: 2) ? 0.45 : 1
+        seal.hasBall = world.hasBall
         shield.isHidden = !world.hasShield
         shield.position = seal.position
         trail.position = CGPoint(x: seal.position.x + (world.facesRight ? 90 : -90), y: seal.position.y + 30)
@@ -238,8 +239,7 @@ final class LevelScene: GameScene {
             flash = 1
             showPhoto(of: target)
         case .ballReturned:
-            seal.hasBall = false
-            objects.throwBall(from: CGPoint(x: seal.position.x + 100, y: seal.position.y + 60))
+            objects.throwBall(from: seal.ballPosition(in: objects))
             hud.announce("Der Ball ist wieder da! +\(GameWorld.Rules.ballPoints)", color: Palette.sun, size: 46, picture: "ball")
             sound.play(.treasure)
             sound.play(.bark)
@@ -277,7 +277,6 @@ final class LevelScene: GameScene {
             floatText("+\(GameWorld.Rules.accessoryPoints)", at: place)
             sound.play(.shell)
         case .ball:
-            seal.hasBall = true
             hud.announce("Der Ball vom Hund! Bring ihn zurück!", color: Palette.sun, size: 46, picture: "ball")
             sound.play(.treasure)
         case .gift:

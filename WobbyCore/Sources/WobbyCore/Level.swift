@@ -43,9 +43,8 @@ public enum Motion: Equatable, Sendable {
     case sway(by: Vec2, period: Double, phase: Double)
     /// Swims back and forth between the starting point and `distance` to the right of it.
     case patrol(distance: Double, period: Double, phase: Double)
-    /// Drives back and forth like a ship, turning around at both ends. `trailing` is how far behind the middle
-    /// of the ship something hangs, so that a propeller always stays at the stern.
-    case cruise(distance: Double, period: Double, phase: Double, trailing: Double)
+    /// Drives back and forth like a ship, turning around at both ends.
+    case cruise(distance: Double, period: Double, phase: Double)
     /// Sinks by `depth`, lies on the ground for a moment, vanishes and starts again at the top.
     case sink(depth: Double, period: Double, phase: Double)
 
@@ -57,24 +56,26 @@ public enum Motion: Equatable, Sendable {
         case .still:
             return .zero
         case .sway(let amplitude, let period, let phase):
-            let angle = 2 * Double.pi * (time / period + phase)
+            let angle = Self.angle(time, period, phase)
             return Vec2(amplitude.x * sin(angle), amplitude.y * sin(angle * 0.8 + 1))
         case .patrol(let distance, let period, let phase):
-            let angle = 2 * Double.pi * (time / period + phase)
+            let angle = Self.angle(time, period, phase)
             return Vec2(distance * (1 - cos(angle)) / 2, 22 * sin(angle * 2))
-        case .cruise(let distance, let period, let phase, let trailing):
-            let angle = 2 * Double.pi * (time / period + phase)
-            return Vec2(distance * (1 - cos(angle)) / 2 - trailing * heading(at: time), 0)
+        case .cruise(let distance, let period, let phase):
+            return Vec2(distance * (1 - cos(Self.angle(time, period, phase))) / 2, 0)
         case .sink(let depth, let period, let phase):
             let share = Self.cycle(time, period, phase)
             return Vec2(28 * sin(share * 4 * Double.pi), -depth * min(share / Self.fallingShare, 1))
         }
     }
 
-    /// Where a ship points: -1 is left, 1 is right, and values between belong to the turn.
+    /// Where something points: -1 is left, 1 is right. Fish turn at once, ships take their time in between.
     public func heading(at time: Double) -> Double {
-        guard case .cruise(_, let period, let phase, _) = self else { return -1 }
-        return min(max(5 * sin(2 * Double.pi * (time / period + phase)), -1), 1)
+        switch self {
+        case .still, .sway, .sink: -1
+        case .patrol(_, let period, let phase): sin(Self.angle(time, period, phase)) > 0 ? 1 : -1
+        case .cruise(_, let period, let phase): min(max(5 * sin(Self.angle(time, period, phase)), -1), 1)
+        }
     }
 
     /// 1 for everything but sunken things, which fade away on the ground.
@@ -83,16 +84,14 @@ public enum Motion: Equatable, Sendable {
         return min((1 - Self.cycle(time, period, phase)) / (1 - Self.fallingShare), 1)
     }
 
+    private static func angle(_ time: Double, _ period: Double, _ phase: Double) -> Double {
+        2 * Double.pi * (time / period + phase)
+    }
+
     /// Progress within the current period, from 0 to 1.
     private static func cycle(_ time: Double, _ period: Double, _ phase: Double) -> Double {
         let cycles = time / period + phase
         return cycles - cycles.rounded(.down)
-    }
-
-    /// True while a patrolling hazard swims to the right.
-    public func movesRight(at time: Double) -> Bool {
-        guard case .patrol(_, let period, let phase) = self else { return false }
-        return sin(2 * Double.pi * (time / period + phase)) > 0
     }
 }
 
@@ -103,8 +102,12 @@ public struct Hazard: Equatable, Sendable {
     public let motion: Motion
     /// Number of the culprit this hazard belongs to. It vanishes together with that ship.
     public let culprit: Int?
+    /// How far it hangs behind `origin`, seen in the direction of travel. Keeps propellers at the stern.
+    public var trailing = 0.0
 
-    public func position(at time: Double) -> Vec2 { origin + motion.offset(at: time) }
+    public func position(at time: Double) -> Vec2 {
+        origin + motion.offset(at: time) - Vec2(trailing * motion.heading(at: time), 0)
+    }
 }
 
 /// Raw values double as the names of their pictures.
@@ -312,15 +315,12 @@ extension Level {
         _ kind: BoatKind, _ x: Double, distance: Double = 0, period: Double = 1, phase: Double = 0
     ) {
         let culprit = kind.isCulprit ? culpritCount : nil
-        func motion(trailing: Double) -> Motion {
-            distance == 0 ? .still : .cruise(distance: distance, period: period, phase: phase, trailing: trailing)
-        }
-        boats.append(Boat(kind: kind, origin: x, motion: motion(trailing: 0), culprit: culprit))
+        let motion = distance == 0 ? Motion.still : .cruise(distance: distance, period: period, phase: phase)
+        boats.append(Boat(kind: kind, origin: x, motion: motion, culprit: culprit))
         let stern = kind.stern
-        let sternX = distance == 0 ? x + stern.behind : x
         hazards.append(Hazard(
-            kind: .propeller, origin: Vec2(sternX, Level.surfaceY - stern.below), shape: .circle(radius: stern.radius),
-            motion: motion(trailing: stern.behind), culprit: culprit
+            kind: .propeller, origin: Vec2(x, Level.surfaceY - stern.below), shape: .circle(radius: stern.radius),
+            motion: motion, culprit: culprit, trailing: stern.behind
         ))
     }
 
@@ -344,14 +344,15 @@ extension Level {
     }
 
     /// A mooring pole standing on the sea floor.
-    public mutating func addPole(_ x: Double, height: Double) { addPillar(.pole, x, height: height, halfWidth: height * 0.07) }
+    public mutating func addPole(_ x: Double, height: Double) { addStanding(.pole, x, height: height, halfWidth: height * 0.07) }
 
     /// A sunken marble column.
     public mutating func addColumn(_ x: Double, height: Double) {
-        addPillar(.column, x, height: height, halfWidth: height * 0.1)
+        addStanding(.column, x, height: height, halfWidth: height * 0.1)
     }
 
-    private mutating func addPillar(_ kind: SolidKind, _ x: Double, height: Double, halfWidth: Double) {
+    /// Something solid on the sea floor, sunk in a little.
+    private mutating func addStanding(_ kind: SolidKind, _ x: Double, height: Double, halfWidth: Double) {
         solids.append(Solid(kind: kind, box: Box(
             center: Vec2(x, Level.seabedY + height / 2 - 10), half: Vec2(halfWidth, height / 2)
         )))
@@ -362,9 +363,7 @@ extension Level {
     }
 
     public mutating func addRock(_ x: Double, height: Double, kind: SolidKind = .rock) {
-        solids.append(Solid(kind: kind, box: Box(
-            center: Vec2(x, Level.seabedY + height / 2 - 10), half: Vec2(height * 0.55, height / 2)
-        )))
+        addStanding(kind, x, height: height, halfWidth: height * 0.55)
     }
 
     public mutating func addFriend(
