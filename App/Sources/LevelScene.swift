@@ -252,12 +252,10 @@ final class LevelScene: GameScene {
             burst(.sparkle, count: 14, at: place, color: [Palette.pink, Palette.sun, Palette.glow][index % 3])
             floatText("+\(GameWorld.Rules.coralPoints)", at: place)
             sound.play(.coral)
-            if world.revivedCorals.count == world.level.coralGoal {
-                hud.announce("Das Riff wird wieder bunt!", color: Palette.sun, size: 52)
-            }
-        case .thanked(_, let accessory):
-            let text = accessory == .norwegianSweater ? "Dein Norwegerpullover ist fertig!" : "Eine Meerjungfrauenflosse für dich!"
-            hud.announce(text, color: Palette.sun, size: 46, picture: accessory.iconName)
+        case .reefRevived:
+            hud.announce("Das Riff wird wieder bunt!", color: Palette.sun, size: 52)
+        case .thanked(let accessory):
+            hud.announce("Für dich: \(accessory.displayName)!", color: Palette.sun, size: 46, picture: accessory.iconName)
             sound.play(.treasure)
             // Only the first time. Later it is up to the player what the seal wears.
             if newAccessories.contains(accessory) { putOn(accessory) }

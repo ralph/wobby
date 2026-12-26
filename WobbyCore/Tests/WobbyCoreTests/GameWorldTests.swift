@@ -418,10 +418,10 @@ private func hazard(_ kind: HazardKind, at position: Vec2, culprit: Int? = nil) 
             return (world, events)
         }
         let some = play([.red, .blue])
-        #expect(!some.events.contains(.thanked(by: .puffin, with: .norwegianSweater)))
+        #expect(!some.events.contains(.thanked(with: .norwegianSweater)))
         #expect(some.world.line(of: some.world.level.friends[0]) == "Wolle?")
         let all = play(WoolColor.allCases)
-        #expect(all.events.count { $0 == .thanked(by: .puffin, with: .norwegianSweater) } == 1)
+        #expect(all.events.count { $0 == .thanked(with: .norwegianSweater) } == 1)
         #expect(all.events.contains(.accessoryFound(.norwegianSweater)))
         #expect(all.world.line(of: all.world.level.friends[0]) == "Fertig!")
     }
@@ -515,7 +515,8 @@ private func hazard(_ kind: HazardKind, at position: Vec2, culprit: Int? = nil) 
         #expect(tooFew.line(of: tooFew.level.friends[0]) == "Oh …")
         var enough = world(corals: 7)
         let events = run(&enough, seconds: 0.5)
-        #expect(events.count { $0 == .thanked(by: .dugong, with: .mermaidTail) } == 1)
+        #expect(events.count { $0 == .thanked(with: .mermaidTail) } == 1)
+        #expect(events.count { $0 == .reefRevived } == 1)
         #expect(enough.wardrobe.owned.contains(.mermaidTail))
         #expect(enough.line(of: enough.level.friends[0]) == "So … bunt!")
     }
@@ -559,10 +560,13 @@ private func hazard(_ kind: HazardKind, at position: Vec2, culprit: Int? = nil) 
 
     @Test func theWhaleSharkCanBePhotographedWhereItSwimsAlong() {
         var world = GameWorld(level: emptyLevel { level in
-            level.zones = [Zone(name: "Ritt", startX: 0, escort: .whaleShark), Zone(name: "Ende", startX: 900)]
+            level.zones = [Zone(name: "Ritt", startX: 0, escort: .whaleShark), Zone(name: "Ende", startX: 3_000)]
             level.add(.camera, 500, 480)
         })
         run(&world, seconds: 0.1)
+        // It has only just set off.
+        #expect(world.photoTarget == .nothing)
+        run(&world, seconds: 2, move: Vec2(1, 0))
         #expect(world.photoTarget == .friend(.whaleShark))
         _ = world.step(frame, input: PlayerInput(photo: true))
         #expect(world.photoTarget == .nothing)

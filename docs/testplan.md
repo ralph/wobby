@@ -24,7 +24,7 @@ Alles im Simulator, nichts auf einem echten Gerät.
 | Venedig von Hand | offen | offen | offen |
 | Norwegen mit Bot bis zum Fest im Dorf | ✅ | ✅ | ✅ |
 | Norwegen von Hand | offen | offen | offen |
-| Great Barrier Reef mit Bot bis zum Korallenfest | ✅ | offen | nur ab dem Walhai |
+| Great Barrier Reef mit Bot bis zum Korallenfest | ✅ | ✅ | nur ab dem Walhai |
 | Great Barrier Reef von Hand | offen | offen | offen |
 | Levelauswahl, auch mit geschlossenem Nachtlevel | ✅ Touch | nur Anzeige | ✅ mit simulierter Fernbedienung |
 | Umkleide | ✅ | nur Anzeige | ✅ mit simulierter Fernbedienung |

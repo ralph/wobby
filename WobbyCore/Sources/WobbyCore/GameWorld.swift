@@ -39,8 +39,10 @@ public enum GameEvent: Equatable, Sendable {
     case ballReturned
     /// A bleached coral has its colours back.
     case coralRevived(Int)
+    /// Enough corals are colourful for the dugong.
+    case reefRevived
     /// A friend got everything that was missing and says thank you with something to wear.
-    case thanked(by: FriendKind, with: Accessory)
+    case thanked(with: Accessory)
     case finished
 }
 
@@ -96,6 +98,8 @@ public struct GameWorld: Sendable {
         static let throwRange = 420.0
         /// How close to a bleached coral the seal has to swim.
         static let coralRange = 215.0
+        /// How far the seal swims before the whale shark is beside her.
+        static let whaleSharkDelay = 700.0
     }
 
     public let level: Level
@@ -200,7 +204,10 @@ public struct GameWorld: Sendable {
                 && $0.position.distance(to: position) < Rules.photoRange * 0.6
         }
         if let friend { return .friend(friend.kind) }
-        let isRiding = level.feature(\.escort, at: position.x) == .whaleShark
+        // The whale shark needs a moment to catch up before it can be in the picture.
+        let isRiding = [0, Rules.whaleSharkDelay].allSatisfy {
+            level.feature(\.escort, at: position.x - $0) == .whaleShark
+        }
         return isRiding && !photographedFriends.contains(.whaleShark) ? .friend(.whaleShark) : .nothing
     }
 
@@ -390,6 +397,7 @@ public struct GameWorld: Sendable {
         where coral.distance(to: position) < Rules.coralRange && revivedCorals.insert(index).inserted {
             score += Rules.coralPoints
             events.append(.coralRevived(index))
+            if revivedCorals.count == level.coralGoal { events.append(.reefRevived) }
         }
     }
 
@@ -499,10 +507,11 @@ public struct GameWorld: Sendable {
         }
     }
 
-    private mutating func thank(by friend: FriendKind, with accessory: Accessory, events: inout [GameEvent]) {
-        happyFriends.insert(friend)
-        find(accessory, events: &events)
-        events.append(.thanked(by: friend, with: accessory))
+    /// A friend who got everything gives its present, once and only to someone nearby.
+    private mutating func receivePresent(from friend: FriendKind, events: inout [GameEvent]) {
+        guard let present = friend.present, isNear(friend), happyFriends.insert(friend).inserted else { return }
+        find(present, events: &events)
+        events.append(.thanked(with: present))
     }
 
     private mutating func checkProgress(_ events: inout [GameEvent]) {
@@ -520,13 +529,8 @@ public struct GameWorld: Sendable {
             score += Rules.ballPoints
             events.append(.ballReturned)
         }
-        if wool.count == WoolColor.allCases.count, isNear(.puffin) {
-            wool = []
-            thank(by: .puffin, with: .norwegianSweater, events: &events)
-        }
-        if !level.corals.isEmpty, revivedCorals.count >= level.coralGoal, !happyFriends.contains(.dugong), isNear(.dugong) {
-            thank(by: .dugong, with: .mermaidTail, events: &events)
-        }
+        if wool.count == WoolColor.allCases.count { receivePresent(from: .puffin, events: &events) }
+        if revivedCorals.count >= level.coralGoal { receivePresent(from: .dugong, events: &events) }
         if phase == .playing, position.x >= level.goalX {
             phase = .finished
             events.append(.finished)

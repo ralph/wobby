@@ -287,7 +287,7 @@ final class SceneryNode: SKNode {
         while x < level.length {
             let name = look.plants[Int.random(in: 0..<look.plants.count, using: &random)]
             let thicket = level.feature(\.thicket, at: x)
-            let art = if let thicket, Bool.random(using: &random) { thicket.artName } else { name }
+            let art = if let thicket, Bool.random(using: &random) { thicket.rawValue } else { name }
             let height = Double.random(in: art == "kelp" ? 200...360 : 90...170, using: &random)
             let plant = SKSpriteNode(art: art, height: height)
             plant.anchorPoint = CGPoint(x: 0.5, y: 0.04)
@@ -454,15 +454,6 @@ final class SceneryNode: SKNode {
         party.position = CGPoint(x: level.goalX + 420, y: Level.surfaceY + 145)
         party.zPosition = Layer.things - 3
         addChild(party)
-    }
-}
-
-extension Thicket {
-    fileprivate var artName: String {
-        switch self {
-        case .kelp: "kelp"
-        case .seagrass: "seagrass"
-        }
     }
 }
 

@@ -48,6 +48,7 @@ for n in sharkFin mermaidTail; do sprite $A/${n}_icon.webp icon_$n 360; done
 sheet $A/reef_friends.webp 3 2 460 clownfish anemone hatchling clamClosed clamOpen pearl
 sheet $A/reef_things.webp 2 1 400 shipAnchor buoy
 sheet $A/reef_corals.webp 4 2 420 reefCoral{0..7}
+for n in reefCoral{0..7}; do magick $SPR/$n.imageset/$n.png -channel RGB -grayscale Rec709Luma -sigmoidal-contrast 5,38% +level 55%,99% +channel -strip PNG32:$T/${n}_pale.png; put $T/${n}_pale.png ${n}_pale $SPR png; done
 sheet $A/reef_deco.webp 4 2 400 _ starfishStone barrelSponge urchins seaCucumber gardenEels messageBottle boulder
 sheet $A/norway_items.webp 3 2 360 woolRed woolWhite woolBlue iceChunk salmon salmonLeap
 sheet $A/norway_deco.webp 4 2 460 dragonShip anchor troll rowboat coldCoral starfishRock bladderwrack mussels

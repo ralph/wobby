@@ -35,7 +35,7 @@ final class EscortSchool: SKNode {
     private func gather(_ escort: Escort, around x: Double) {
         self.escort = escort
         members = escort.places.enumerated().map { index, place in
-            let sprite = SKSpriteNode(art: escort.artName, width: escort.width)
+            let sprite = SKSpriteNode(art: escort.rawValue, width: escort.width)
             sprite.position = CGPoint(x: x + place.x - 1_500, y: place.y)
             addChild(sprite)
             return Member(sprite: sprite, place: place, phase: Double(index) * 0.37)
@@ -75,14 +75,6 @@ final class EscortSchool: SKNode {
 }
 
 extension Escort {
-    fileprivate var artName: String {
-        switch self {
-        case .salmon: "salmon"
-        case .hatchlings: "hatchling"
-        case .whaleShark: "whaleShark"
-        }
-    }
-
     fileprivate var width: CGFloat {
         switch self {
         case .salmon: 150

@@ -82,14 +82,14 @@ import Testing
 
     @Test func thePuffinGetsAllTheWool() {
         let (world, events) = playThrough(.norway)
-        #expect(events.contains(.thanked(by: .puffin, with: .norwegianSweater)))
+        #expect(events.contains(.thanked(with: .norwegianSweater)))
         #expect(world.wardrobe.owned.contains(.norwegianSweater))
     }
 
     @Test func theDugongGivesTheTailAtTheEndAndNotBefore() throws {
         let level = Level.reef
         let (world, events) = playThrough(level)
-        #expect(events.contains(.thanked(by: .dugong, with: .mermaidTail)))
+        #expect(events.contains(.thanked(with: .mermaidTail)))
         #expect(world.revivedCorals.count >= level.coralGoal)
         // Up to the first dugong there are not enough corals to make her happy.
         let first = try #require(level.friends.first { $0.kind == .dugong })

@@ -74,18 +74,16 @@ public struct AutoPilot: Sendable {
             + (future.hasCamera && !world.hasCamera ? 1500 : 0) + (future.hasBall && !world.hasBall ? 1500 : 0)
             + Double(future.wool.count - world.wool.count) * 1500
             + Double(future.revivedCorals.count - world.revivedCorals.count) * 300
-        let coralDistance = corals.lazy
+        let coralDistances = corals
             .filter { !future.revivedCorals.contains($0.offset) }
             .map { max($0.element.distance(to: future.position) - GameWorld.Rules.coralRange, 0) }
-            .min()
-        let treasureDistance = treasures.lazy
+        let treasureDistances = treasures
             .filter { !future.collected.contains($0.offset) }
             .map { treasure in
                 // Key things are worth a longer way.
                 treasure.element.position.distance(to: future.position) - (treasure.element.kind.isKey ? 800 : 0)
             }
-            .min()
-        let distance = [coralDistance, treasureDistance].compactMap(\.self).min()
+        let distance = (coralDistances + treasureDistances).min()
         // With no treasure in sight only the way forward counts.
         let pull = distance.map { progress * 0.2 - $0 } ?? progress
         return pull + loot - hits * 2000 - (move.dash ? 60 : 0)

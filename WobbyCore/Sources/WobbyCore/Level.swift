@@ -101,10 +101,10 @@ public enum Motion: Equatable, Sendable {
         case .cruise(let distance, let period, let phase):
             return Vec2(distance * (1 - cos(Self.angle(time, period, phase))) / 2, 0)
         case .sink(let depth, let period, let phase):
-            let share = Self.cycle(time, period, phase)
+            let share = cycle(time, period, phase)
             return Vec2(28 * sin(share * 4 * Double.pi), -depth * min(share / Self.fallingShare, 1))
         case .calve(let height, let depth, let period, let phase):
-            let share = Self.cycle(time, period, phase)
+            let share = cycle(time, period, phase)
             if share < Calving.falls { return Vec2(5 * sin(share * 400), height) }
             if share < Calving.deepest {
                 let fall = (share - Calving.falls) / (Calving.deepest - Calving.falls)
@@ -113,7 +113,7 @@ public enum Motion: Equatable, Sendable {
             let rise = min((share - Calving.deepest) / (Calving.floats - Calving.deepest), 1)
             return Vec2(0, -depth * (1 - rise) * (1 - rise))
         case .lunge(let distance, let period, let phase):
-            let share = Self.cycle(time, period, phase)
+            let share = cycle(time, period, phase)
             let bob = 8 * sin(share * 4 * Double.pi)
             if share < Lunging.darts { return Vec2(0, bob) }
             if share < Lunging.turns {
@@ -121,7 +121,7 @@ public enum Motion: Equatable, Sendable {
             }
             return Vec2(distance * (1 - Self.eased((share - Lunging.turns) / (1 - Lunging.turns))), bob)
         case .plunge(let depth, let period, let phase):
-            let share = Self.cycle(time, period, phase)
+            let share = cycle(time, period, phase)
             if share < Plunging.falls { return .zero }
             if share < Plunging.lies {
                 let fall = (share - Plunging.falls) / (Plunging.lies - Plunging.falls)
@@ -138,7 +138,7 @@ public enum Motion: Equatable, Sendable {
         case .patrol(_, let period, let phase): sin(Self.angle(time, period, phase)) > 0 ? 1 : -1
         case .cruise(_, let period, let phase): min(max(5 * sin(Self.angle(time, period, phase)), -1), 1)
         case .lunge(let distance, let period, let phase):
-            (Self.cycle(time, period, phase) < Lunging.turns) == (distance > 0) ? 1 : -1
+            (cycle(time, period, phase) < Lunging.turns) == (distance > 0) ? 1 : -1
         }
     }
 
@@ -147,9 +147,9 @@ public enum Motion: Equatable, Sendable {
         switch self {
         case .still, .sway, .patrol, .cruise, .lunge, .plunge: 1
         case .sink(_, let period, let phase):
-            min((1 - Self.cycle(time, period, phase)) / (1 - Self.fallingShare), 1)
+            min((1 - cycle(time, period, phase)) / (1 - Self.fallingShare), 1)
         case .calve(_, _, let period, let phase):
-            min((1 - Self.cycle(time, period, phase)) / (1 - Calving.melts), 1)
+            min((1 - cycle(time, period, phase)) / (1 - Calving.melts), 1)
         }
     }
 
@@ -157,11 +157,11 @@ public enum Motion: Equatable, Sendable {
     public func isWarning(at time: Double) -> Bool {
         switch self {
         case .still, .sway, .patrol, .cruise, .sink: false
-        case .calve(_, _, let period, let phase): Self.cycle(time, period, phase) < Calving.falls
+        case .calve(_, _, let period, let phase): cycle(time, period, phase) < Calving.falls
         case .lunge(_, let period, let phase):
-            (Lunging.aims..<Lunging.darts).contains(Self.cycle(time, period, phase))
+            (Lunging.aims..<Lunging.darts).contains(cycle(time, period, phase))
         case .plunge(_, let period, let phase):
-            (Plunging.rattles..<Plunging.falls).contains(Self.cycle(time, period, phase))
+            (Plunging.rattles..<Plunging.falls).contains(cycle(time, period, phase))
         }
     }
 
@@ -170,10 +170,6 @@ public enum Motion: Equatable, Sendable {
 
     private static func angle(_ time: Double, _ period: Double, _ phase: Double) -> Double {
         2 * Double.pi * (time / period + phase)
-    }
-
-    private static func cycle(_ time: Double, _ period: Double, _ phase: Double) -> Double {
-        WobbyCore.cycle(time, period, phase)
     }
 }
 
@@ -275,13 +271,22 @@ public enum FriendKind: String, Sendable {
     case cleanShark
     /// Too big to stay in one place. It swims along, see `Escort`.
     case whaleShark
+
+    /// What it gives the seal as a thank-you.
+    var present: Accessory? {
+        switch self {
+        case .puffin: .norwegianSweater
+        case .dugong: .mermaidTail
+        default: nil
+        }
+    }
 }
 
-/// Who swims along with the seal for a while.
-public enum Escort: Sendable { case salmon, hatchlings, whaleShark }
+/// Who swims along with the seal for a while. Raw values double as the names of the pictures.
+public enum Escort: String, Sendable { case salmon, hatchlings = "hatchling", whaleShark }
 
-/// Plants that grow densely in some zones.
-public enum Thicket: Sendable { case kelp, seagrass }
+/// Plants that grow densely in some zones. Raw values double as the names of the pictures.
+public enum Thicket: String, Sendable { case kelp, seagrass }
 
 public struct Friend: Equatable, Sendable {
     public let kind: FriendKind
@@ -356,14 +361,10 @@ public struct Level: Sendable {
         return previous + (zones[index].darkness - previous) * share
     }
 
-    /// Accessories that have their own place in the level: lying openly, or given by the puffin or the dugong.
+    /// Accessories that have their own place in the level: lying openly, or given by a friend.
     var placedAccessories: Set<Accessory> {
-        Set(corals.isEmpty ? [] : [.mermaidTail]).union(collectibles.compactMap { item in
-            switch item.kind {
-            case .accessory(let accessory): accessory
-            case .wool: .norwegianSweater
-            default: nil
-            }
+        Set(friends.compactMap(\.kind.present)).union(collectibles.compactMap { item in
+            if case .accessory(let accessory) = item.kind { accessory } else { nil }
         })
     }
 }

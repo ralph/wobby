@@ -14,9 +14,9 @@ final class LevelObjects: SKNode {
     /// Dangers that have already been announced.
     private var warned: Set<Int> = []
     private var corals: [CoralNode] = []
-    private var clams: [(item: Int, clam: Clam, shell: SKSpriteNode)] = []
+    private var clams: [(item: Int, clam: Clam, open: SKNode, closed: SKNode)] = []
     /// Shy, so they hide in their anemone as soon as someone comes close.
-    private var clownfish: [(node: SKNode, isHiding: Bool)] = []
+    private var clownfish: [(home: Vec2, node: SKNode, isHiding: Bool)] = []
 
     init(level: Level) {
         self.level = level
@@ -299,7 +299,7 @@ final class LevelObjects: SKNode {
             let anemone = SKSpriteNode(art: "anemone", height: 200)
             anemone.zPosition = 1
             node.addChild(anemone)
-            clownfish.append((sprite, false))
+            clownfish.append((friend.position, sprite, false))
         }
         node.position = CGPoint(friend.position)
         node.zPosition = Layer.things - 1
@@ -309,7 +309,7 @@ final class LevelObjects: SKNode {
     }
 
     private func addCoral(_ index: Int, at place: Vec2) {
-        let coral = CoralNode.bleached(index)
+        let coral = CoralNode(index: index)
         coral.position = CGPoint(x: place.x, y: place.y - 90)
         // In front of the giants that swim along.
         coral.zPosition = Layer.things - 1.5
@@ -318,12 +318,14 @@ final class LevelObjects: SKNode {
     }
 
     private func addClam(_ clam: Clam, for item: Int, at place: Vec2) {
-        let shell = SKSpriteNode(art: "clamClosed", width: 210)
-        shell.anchorPoint = CGPoint(x: 0.5, y: 0.04)
-        shell.position = CGPoint(x: place.x, y: Level.seabedY - 18)
-        shell.zPosition = Layer.things
-        clams.append((item, clam, shell))
-        nearby.add(shell)
+        let shells = ["clamOpen", "clamClosed"].map { SKSpriteNode(art: $0, width: 210) }
+        for shell in shells {
+            shell.anchorPoint = CGPoint(x: 0.5, y: 0.04)
+            shell.position = CGPoint(x: place.x, y: Level.seabedY - 18)
+            shell.zPosition = Layer.things - 0.5
+            nearby.add(shell)
+        }
+        clams.append((item, clam, shells[0], shells[1]))
     }
 
     // MARK: Updating
@@ -353,7 +355,12 @@ final class LevelObjects: SKNode {
             node.xScale = Self.turnScale(of: boat.motion, at: world.time)
         }
         warn(world)
-        for (item, clam, shell) in clams { show(clam, shell, item: item, at: world.time) }
+        for (item, clam, open, closed) in clams {
+            let isOpen = clam.isOpen(at: world.time)
+            open.isHidden = !isOpen
+            closed.isHidden = isOpen
+            collectibles[item]?.isHidden = !isOpen
+        }
         hideClownfish(from: world.position)
         for index in world.collected {
             collectibles.removeValue(forKey: index)?.run(.sequence([
@@ -395,21 +402,9 @@ final class LevelObjects: SKNode {
         addChild(crumbs)
     }
 
-    private func show(_ clam: Clam, _ shell: SKSpriteNode, item: Int, at time: Double) {
-        let isOpen = clam.isOpen(at: time)
-        collectibles[item]?.isHidden = !isOpen
-        let picture = SKTexture.art(isOpen ? "clamOpen" : "clamClosed")
-        guard shell.texture !== picture else { return }
-        shell.texture = picture
-        let scale = shell.xScale
-        shell.size = CGSize(width: 210, height: 210 * picture.size().height / picture.size().width)
-        shell.xScale = scale
-    }
-
     private func hideClownfish(from seal: Vec2) {
         for (index, entry) in clownfish.enumerated() {
-            guard let home = entry.node.parent else { continue }
-            let isScared = hypot(home.position.x - seal.x, home.position.y - seal.y) < 330
+            let isScared = entry.home.distance(to: seal) < 330
             guard isScared != entry.isHiding else { continue }
             clownfish[index].isHiding = isScared
             entry.node.removeAllActions()
@@ -472,18 +467,22 @@ final class LevelObjects: SKNode {
     /// The ship flees, takes its net and propeller along, and whoever hid from it comes out.
     func chaseAway(_ culprit: Int) {
         for (boat, node, _) in boats where boat.culprit == culprit {
-            if boat.kind == .cruiseShip { turnAround(node); continue }
-            if boat.kind == .reefBoat { moor(node); continue }
-            let flee = SKAction.moveBy(x: node.xScale < 0 ? 2200 : -2200, y: 0, duration: 4)
-            flee.timingMode = .easeIn
-            node.run(.sequence([.moveBy(x: 0, y: 30, duration: 0.12), .moveBy(x: 0, y: -30, duration: 0.12), flee, .removeFromParent()]))
+            switch boat.kind {
+            case .cruiseShip: turnAround(node)
+            case .reefBoat: moor(node)
+            default:
+                let flee = SKAction.moveBy(x: node.xScale < 0 ? 2200 : -2200, y: 0, duration: 4)
+                flee.timingMode = .easeIn
+                node.run(.sequence([Self.startle, flee, .removeFromParent()]))
+            }
         }
         for (hazard, node) in hazards where hazard.culprit == culprit {
             if hazard.kind == .shipAnchor {
                 let up = SKAction.moveTo(y: Level.surfaceY, duration: 0.8)
                 up.timingMode = .easeIn
                 node.childNode(withName: Self.rope)?.run(.scaleY(to: 1, duration: 0.8))
-                node.run(up)
+                node.run(.sequence([up, .removeFromParent()]))
+                continue
             }
             node.run(.sequence([.fadeOut(withDuration: 0.5), .removeFromParent()]))
         }
@@ -495,9 +494,12 @@ final class LevelObjects: SKNode {
         }
     }
 
+    /// The little hop of a boat that has been caught.
+    private static let startle = SKAction.sequence([.moveBy(x: 0, y: 30, duration: 0.12), .moveBy(x: 0, y: -30, duration: 0.12)])
+
     /// The crew is ashamed, pulls up the anchor and ties the boat to a buoy instead.
     private func moor(_ boat: SKNode) {
-        boat.run(.sequence([.moveBy(x: 0, y: 30, duration: 0.12), .moveBy(x: 0, y: -30, duration: 0.12)]))
+        boat.run(Self.startle)
         let buoy = SKSpriteNode(art: "buoy", height: 130)
         buoy.position = CGPoint(x: boat.position.x - 350, y: Level.surfaceY - 160)
         buoy.zPosition = Layer.boats + 1

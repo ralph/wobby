@@ -110,9 +110,9 @@ Der ganze Spielstand liegt als ein Eintrag im Schlüssel-Wert-Speicher des Spiel
 Beim Zusammenführen zählt der bessere Rekord, und der Schmuck wird zusammengelegt. Schreiben zwei Geräte gleichzeitig,
 gewinnt kurz das letzte. Das andere trägt seinen Stand beim nächsten Start nach.
 
-## 28. Ausbleichen macht ein Shader
-Jede Koralle gibt es nur einmal als Bild, und zwar bunt. Ein kleiner Shader zeigt sie blass und blendet die Farbe ein.
-Danach wird er abgeschaltet und kostet nichts mehr.
+## 28. Blasse Korallen sind eigene Bilder
+`make_art.sh` rechnet zu jeder bunten Koralle eine blasse aus. Sie liegt darüber und wird ausgeblendet. Ein Shader
+könnte das auch, müsste aber beim ersten Start übersetzt werden, und das Spiel würde kurz ruckeln.
 
 ## 29. Alles Plötzliche kündigt sich gleich an
 Eisbrocken, Hammerhai und Anker folgen derselben Regel: erst warnen, dann loslegen. Auch sie sind reine Formeln der
