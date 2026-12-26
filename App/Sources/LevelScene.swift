@@ -250,7 +250,8 @@ final class LevelScene: GameScene {
         case .sweaterKnitted:
             hud.announce("Dein Norwegerpullover ist fertig!", color: Palette.sun, size: 46, picture: Accessory.norwegianSweater.iconName)
             sound.play(.treasure)
-            putOnSweater()
+            // Only the first time. Later it is up to the player what the seal wears.
+            if newAccessories.contains(.norwegianSweater) { putOnSweater() }
         case .finished:
             showFinish()
         }
