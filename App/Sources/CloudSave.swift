@@ -7,7 +7,6 @@ final class CloudSave {
     /// Called when another device has changed something.
     var onChange: () -> Void = {}
 
-    private static let key = "progress"
     private let store = NSUbiquitousKeyValueStore.default
 
     init() {
@@ -19,12 +18,12 @@ final class CloudSave {
         store.synchronize()
     }
 
-    var saved: SharedProgress { SharedProgress(propertyList: store.dictionary(forKey: Self.key) ?? [:]) }
+    var saved: SharedProgress { SharedProgress(entries: store.dictionaryRepresentation) }
 
-    func add(_ progress: SavedProgress, replacingOutfits: Bool) {
+    func add(_ progress: SavedProgress, redressed: Set<String> = []) {
         let before = saved
         var after = before
-        after.add(progress, replacingOutfits: replacingOutfits)
-        if after != before { store.set(after.propertyList, forKey: Self.key) }
+        after.add(progress, redressed: redressed)
+        for (key, value) in after.entries(changedSince: before) { store.set(value, forKey: key) }
     }
 }

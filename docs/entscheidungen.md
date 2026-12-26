@@ -108,9 +108,10 @@ Texte deutsch sind.
 ## 27. Spielstand über iCloud, mit dem einfachsten Dienst
 Der Schlüssel-Wert-Speicher reicht: Der Spielstand ist winzig, und es braucht weder Server noch Anmeldung. Game
 Center bringt dafür nichts, Apple Arcade ist ein Abo. Zusammengeführt wird nur in eine Richtung, nämlich dazu: Rekorde
-steigen, Schmuck kommt hinzu. So kommen zwei Geräte immer zum selben Stand, egal wer zuerst schreibt. Outfits ersetzt
+steigen, Schmuck kommt hinzu. Jeder Rekord und jedes Teil hat einen eigenen Eintrag, damit sich zwei Geräte beim
+gleichzeitigen Schreiben nichts wegnehmen. Outfits ersetzt
 nur, wer selbst umzieht, sonst würden sich zwei Geräte endlos überschreiben. Namen, die eine ältere Version nicht
-kennt, bleiben in der iCloud stehen.
+kennt, bleiben in der iCloud stehen. Wechselt ein Gerät den Apple Account, nimmt es seinen Spielstand mit.
 
 ## Ideen für später
 Zu zweit spielen mit zwei Controllern · vorgelesene Texte · Müll einsammeln für Karlo

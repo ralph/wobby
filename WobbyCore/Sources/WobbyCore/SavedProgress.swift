@@ -50,24 +50,49 @@ public struct SharedProgress: Equatable, Sendable {
     public private(set) var bestScores: [String: Int] = [:]
     public private(set) var outfits: [String: Set<String>] = [:]
 
-    /// Reads a property list. Anything missing or unreadable counts as not there.
-    public init(propertyList: [String: Any] = [:]) {
-        owned = Set(propertyList["owned"] as? [String] ?? [])
-        bestScores = propertyList["bestScores"] as? [String: Int] ?? [:]
-        outfits = (propertyList["outfits"] as? [String: [String]] ?? [:]).mapValues(Set.init)
+    /// Reads the entries of the iCloud store. Anything unreadable counts as not there.
+    public init(entries: [String: Any] = [:]) {
+        for (key, value) in entries {
+            guard let dot = key.firstIndex(of: ".") else { continue }
+            let name = String(key[key.index(after: dot)...])
+            switch key[..<dot] {
+            case "owned": owned.insert(name)
+            case "score": bestScores[name] = value as? Int
+            case "outfit": outfits[name] = (value as? [String]).map(Set.init)
+            default: break
+            }
+        }
     }
 
-    public var propertyList: [String: Any] {
-        ["owned": owned.sorted(), "bestScores": bestScores, "outfits": outfits.mapValues { $0.sorted() }]
+    /// One entry for each thing. iCloud keeps only the last value written to an entry, so with a single entry for
+    /// everything, two devices writing at the same time would push each other's finds out.
+    public var entries: [String: Any] {
+        var entries: [String: Any] = [:]
+        for name in owned { entries["owned." + name] = true }
+        for (name, score) in bestScores { entries["score." + name] = score }
+        for (name, outfit) in outfits { entries["outfit." + name] = outfit.sorted() }
+        return entries
     }
 
-    /// Adds what this device has. Only a player changing clothes may replace an outfit: if merging did it too,
-    /// two devices with different outfits would overwrite each other forever.
-    public mutating func add(_ progress: SavedProgress, replacingOutfits: Bool) {
+    /// The entries that are new or different compared to `other`.
+    public func entries(changedSince other: SharedProgress) -> [String: Any] {
+        entries.filter { key, _ in
+            let name = String(key.drop { $0 != "." }.dropFirst())
+            return switch key.prefix(while: { $0 != "." }) {
+            case "owned": !other.owned.contains(name)
+            case "score": other.bestScores[name] != bestScores[name]
+            default: other.outfits[name] != outfits[name]
+            }
+        }
+    }
+
+    /// Adds what this device has. `redressed` are the seals (by raw value) whose player has just changed their clothes;
+    /// only their outfits are replaced. Otherwise two devices with different outfits would overwrite each other forever.
+    public mutating func add(_ progress: SavedProgress, redressed: Set<String> = []) {
         owned.formUnion(progress.wardrobe.owned.map(\.rawValue))
         bestScores.merge(progress.bestScores, uniquingKeysWith: max)
-        outfits.merge(progress.wardrobe.outfits.mapValues { Set($0.map(\.rawValue)) }) { shared, own in
-            replacingOutfits ? own : shared
+        for (seal, outfit) in progress.wardrobe.outfits where outfits[seal] == nil || redressed.contains(seal) {
+            outfits[seal] = Set(outfit.map(\.rawValue))
         }
     }
 }

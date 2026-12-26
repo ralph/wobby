@@ -188,6 +188,8 @@ final class LevelScene: GameScene {
 
     // MARK: Events
 
+    override func progressArrived() { world.add(foundElsewhere: game.progress.wardrobe.owned) }
+
     private func show(_ event: GameEvent) {
         let sound = Sound.shared
         switch event {

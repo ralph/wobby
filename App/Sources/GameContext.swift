@@ -14,7 +14,7 @@ final class GameContext {
         didSet {
             guard savesProgress, progress != oldValue else { return }
             progress.save()
-            cloud.add(progress, replacingOutfits: !isMerging)
+            cloud.add(progress, redressed: isMerging ? [] : progress.wardrobe.redressed(since: oldValue.wardrobe))
         }
     }
 
@@ -32,7 +32,7 @@ final class GameContext {
         var merged = progress
         merged.merge(cloud.saved)
         // The cloud may lack something too, for example at the first start with iCloud.
-        cloud.add(merged, replacingOutfits: false)
+        cloud.add(merged)
         guard merged != progress else { return }
         isMerging = true
         progress = merged

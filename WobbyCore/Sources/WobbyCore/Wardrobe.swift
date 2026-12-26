@@ -88,6 +88,11 @@ public struct Wardrobe: Codable, Equatable, Sendable {
         outfits[seal.rawValue] = outfit(of: seal).filter { $0.slot != accessory.slot }.union([accessory])
     }
 
+    /// The seals, by raw value, that wear something else than in `other`.
+    public func redressed(since other: Wardrobe) -> Set<String> {
+        Set(outfits.keys.filter { outfits[$0] != other.outfits[$0] })
+    }
+
     /// Adds everything found elsewhere, and the outfits of seals that were never dressed here.
     mutating func merge(owned found: Set<Accessory>, outfits others: [String: Set<Accessory>]) {
         owned.formUnion(found)

@@ -13,7 +13,7 @@ import Testing
 
     private func shared(_ progress: SavedProgress) -> SharedProgress {
         var shared = SharedProgress()
-        shared.add(progress, replacingOutfits: true)
+        shared.add(progress)
         return shared
     }
 
@@ -60,7 +60,7 @@ import Testing
             let device = round % 2
             devices[device].merge(cloud)
             let before = cloud
-            cloud.add(devices[device], replacingOutfits: false)
+            cloud.add(devices[device])
             if cloud != before { writes += 1 }
         }
         #expect(writes == 1)
@@ -69,14 +69,14 @@ import Testing
     }
 
     @Test func anOlderVersionPassesOnWhatItDoesNotKnow() {
-        var cloud = SharedProgress(propertyList: [
-            "owned": ["crown", "spaceHelmet"], "bestScores": ["moon": 7], "outfits": ["wobby": ["spaceHelmet", "crown"]],
+        var cloud = SharedProgress(entries: [
+            "owned.crown": true, "owned.spaceHelmet": true, "score.moon": 7, "outfit.wobby": ["spaceHelmet", "crown"],
         ])
         var phone = SavedProgress()
         phone.merge(cloud)
         #expect(phone.wardrobe.owned == [.crown])
         #expect(phone.wardrobe.outfit(of: .wobby) == [.crown])
-        cloud.add(phone, replacingOutfits: false)
+        cloud.add(phone)
         #expect(cloud.owned == ["crown", "spaceHelmet"])
         #expect(cloud.outfits["wobby"] == ["spaceHelmet", "crown"])
         #expect(cloud.bestScores["moon"] == 7)
@@ -84,10 +84,46 @@ import Testing
 
     @Test func survivesTheWayThroughICloud() throws {
         let before = shared(progress([.crown, .bow], wearing: [.bow], scores: ["venice": 12]))
-        let data = try PropertyListSerialization.data(fromPropertyList: before.propertyList, format: .binary, options: 0)
+        let data = try PropertyListSerialization.data(fromPropertyList: before.entries, format: .binary, options: 0)
         let list = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
-        #expect(SharedProgress(propertyList: list) == before)
-        #expect(SharedProgress(propertyList: ["owned": 3, "outfits": "x"]) == SharedProgress())
+        #expect(SharedProgress(entries: list) == before)
+    }
+
+    @Test func unreadableEntriesDoNotHarmTheOthers() {
+        let read = SharedProgress(entries: ["score.venice": "x", "score.norway": 4, "outfit.wobby": 3, "junk": 1, "owned.bow": true])
+        #expect(read.bestScores == ["norway": 4])
+        #expect(read.owned == ["bow"])
+        #expect(read.outfits.isEmpty)
+    }
+
+    /// iCloud keeps the last value of each entry, no matter what else a device has written.
+    @Test func devicesWritingAtTheSameTimeLoseNothing() {
+        let empty = SharedProgress()
+        let phone = shared(progress([.crown], scores: ["venice": 5])).entries(changedSince: empty)
+        let tablet = shared(progress([.bow], scores: ["norway": 9])).entries(changedSince: empty)
+        let cloud = SharedProgress(entries: phone.merging(tablet) { _, last in last })
+        #expect(cloud.owned == ["crown", "bow"])
+        #expect(cloud.bestScores == ["venice": 5, "norway": 9])
+    }
+
+    @Test func onlyChangedEntriesAreWritten() {
+        let before = shared(progress([.crown, .bow], wearing: [.bow], scores: ["venice": 5]))
+        var after = before
+        after.add(progress([.crown], scores: ["venice": 8]))
+        #expect(after.entries(changedSince: before).keys.sorted() == ["score.venice"])
+        #expect(before.entries(changedSince: before).isEmpty)
+    }
+
+    @Test func onlyChangingClothesReplacesAnOutfit() {
+        let before = progress([.crown, .bow], wearing: [.crown])
+        var cloud = shared(progress([.bow], wearing: [.bow]))
+        var after = before
+        after.bestScores["venice"] = 3
+        cloud.add(after, redressed: after.wardrobe.redressed(since: before.wardrobe))
+        #expect(cloud.outfits["wobby"] == ["bow"])
+        after.wardrobe.toggle(.crown, on: .wobby)
+        cloud.add(after, redressed: after.wardrobe.redressed(since: before.wardrobe))
+        #expect(cloud.outfits["wobby"] == [])
     }
 
     @Test func readsProgressOfTheFirstVersion() throws {

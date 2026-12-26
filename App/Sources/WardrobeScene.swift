@@ -92,7 +92,7 @@ final class WardrobeScene: GameScene {
 
     private func goBack() { game.present(TitleScene(game: game)) }
 
-    override func progressArrived() { game.present(WardrobeScene(game: game)) }
+    override func progressArrived() { refresh(as: WardrobeScene(game: game)) }
 
     override func layout() {
         water.setScale(coveringScale(for: .art("bg_far")))

@@ -72,7 +72,7 @@ final class LevelSelectScene: GameScene {
 
     private func goBack() { game.present(TitleScene(game: game)) }
 
-    override func progressArrived() { game.present(LevelSelectScene(game: game)) }
+    override func progressArrived() { refresh(as: LevelSelectScene(game: game)) }
 
     override func layout() {
         water.setScale(coveringScale(for: .art("bg_far")))

@@ -33,6 +33,12 @@ class GameScene: SKScene {
     /// Another device of the player has brought something new.
     func progressArrived() {}
 
+    /// Shows the same screen again with the new progress. The focus stays on its button.
+    func refresh(as scene: GameScene) {
+        scene.menu.startIndex = menu.focusedIndex
+        game.present(scene)
+    }
+
     // MARK: Size
 
     /// Chooses the scene size so that it fills `viewSize` without distortion.
