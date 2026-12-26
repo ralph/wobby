@@ -10,6 +10,7 @@ final class LevelSelectScene: GameScene {
     private var cards: [MenuButton] = []
 
     private static let cardSize = CGSize(width: 500, height: 420)
+    private static let cardSpacing = cardSize.width + 50
 
     private lazy var backButton: MenuButton = MenuButton(
         "Zurück", color: Palette.deepWater, size: CGSize(width: 240, height: 76)
@@ -21,7 +22,7 @@ final class LevelSelectScene: GameScene {
         addChild(heading)
         addChild(hint)
         cards = LevelID.allCases.map(card)
-        shelf = .row(of: cards, spacing: Self.cardSize.width + 50)
+        shelf = .row(of: cards, spacing: Self.cardSpacing)
         addChild(shelf)
         addChild(backButton)
         // The newest level is the one most likely wanted.
@@ -78,7 +79,9 @@ final class LevelSelectScene: GameScene {
         let top = heading.position.y - 38
         let bottom = hint.position.y + 22
         shelf.position = CGPoint(x: 0, y: (top + bottom) / 2)
-        shelf.setScale(min(1, (top - bottom) / (Self.cardSize.height * 1.09)))
+        shelf.setScale(min(
+            1, (top - bottom) / (Self.cardSize.height * 1.09), safeFrame.width / (CGFloat(cards.count) * Self.cardSpacing)
+        ))
     }
 
     override func update(deltaTime: TimeInterval, input: InputReader.Frame) {

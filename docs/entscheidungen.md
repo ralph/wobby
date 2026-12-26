@@ -78,5 +78,17 @@ brauchen einen Durchgang je Licht. Was selbst leuchtet, liegt vor der Dunkelheit
 ## 19. Levelauswahl statt automatisch weiter
 „Losschwimmen!“ führt zu zwei Karten. Das neueste offene Level ist vorgewählt, ein Knopfdruck genügt.
 
+## 20. Fotos vertreiben Übeltäter, nicht nur Walfänger
+Walfänger, Müllwerfer und Raser folgen derselben Regel: Foto, weg, 500 Punkte. So braucht Venedig keinen
+neuen Knopf. Gondeln, Vaporetti und Fähren benehmen sich und bleiben.
+
+## 21. Bewegung bleibt eine Formel der Zeit
+Auch fahrende Schiffe und sinkender Müll haben keinen eigenen Zustand. Der Test-Bot kann dadurch weiter
+vorausschauen, und nichts hängt von der Bildrate ab.
+
+## 22. Sprechblasen unter Wasser
+Der Hund steht über dem Wasser. Eine Blase über ihm wäre für eine tauchende Robbe nicht zu sehen,
+darum hängt sie nach unten ins Meer.
+
 ## Ideen für später
 Zu zweit spielen mit zwei Controllern · vorgelesene Texte · Müll einsammeln für Karlo

@@ -6,6 +6,8 @@ enum Palette {
     static let deepWater = UIColor(red: 0.03, green: 0.42, blue: 0.60, alpha: 1)
     static let sky = UIColor(red: 0.72, green: 0.90, blue: 0.98, alpha: 1)
     static let skyTop = UIColor(red: 0.42, green: 0.72, blue: 0.94, alpha: 1)
+    /// Late afternoon above the lagoon.
+    static let warmHaze = UIColor(red: 1.00, green: 0.91, blue: 0.76, alpha: 1)
     static let sand = UIColor(red: 0.96, green: 0.76, blue: 0.56, alpha: 1)
     static let cream = UIColor(red: 1.00, green: 0.97, blue: 0.90, alpha: 1)
     static let pink = UIColor(red: 0.98, green: 0.45, blue: 0.58, alpha: 1)

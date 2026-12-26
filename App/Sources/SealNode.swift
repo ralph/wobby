@@ -8,6 +8,7 @@ final class SealNode: SKNode {
     let seal: SealCharacter
     private let body: SKSpriteNode
     private var accessories: [(node: SKSpriteNode, fit: AccessoryFit)] = []
+    private var ball: SKSpriteNode?
     private var swimPhase = 0.0
     private var mood = Mood.normal
     private var moodUntil = 0.0
@@ -41,6 +42,19 @@ final class SealNode: SKNode {
         bend(by: 0)
     }
 
+    /// Seals balance a ball on the nose, of course.
+    var hasBall: Bool {
+        get { ball != nil }
+        set {
+            guard newValue != hasBall else { return }
+            ball?.removeFromParent()
+            ball = newValue ? SKSpriteNode(art: "ball", width: AccessoryFit.ball.width * body.size.width) : nil
+            guard let ball else { return }
+            ball.zPosition = 5
+            addChild(ball)
+        }
+    }
+
     func show(_ mood: Mood, for seconds: TimeInterval) {
         moodUntil = clock + seconds
         setMood(mood)
@@ -62,7 +76,8 @@ final class SealNode: SKNode {
 
     /// How far the body is moved up at `x` (0 is the tail, 1 the nose), as a share of its height.
     private func lift(at x: Double, strength: Double) -> Double {
-        let looseness = pow(1 - x, 1.6) + 0.12
+        // Something on the nose may reach a little beyond it.
+        let looseness = pow(max(1 - x, 0), 1.6) + 0.12
         return strength * 2.2 * looseness * sin(swimPhase + x * 3.4)
     }
 
@@ -75,7 +90,7 @@ final class SealNode: SKNode {
             sourcePositions: Self.sourcePositions, destinationPositions: bent
         )
         let size = body.size
-        for (node, fit) in accessories {
+        for (node, fit) in accessories + (ball.map { [($0, .ball)] } ?? []) {
             let x = Double(fit.x)
             let slope = (lift(at: x + 0.05, strength: strength) - lift(at: x - 0.05, strength: strength)) * 10
             node.position = CGPoint(

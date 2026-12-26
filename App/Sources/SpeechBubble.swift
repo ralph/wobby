@@ -1,22 +1,24 @@
 import SpriteKit
 
 final class SpeechBubble: SKNode {
-    init(_ text: String) {
+    /// The tail ends just below `position`, or just above it for a bubble that hangs down.
+    init(_ text: String, hangsDown: Bool = false) {
         let label = FriendlyLabel(text, size: 27, color: Palette.ink, outline: nil, maxWidth: 380)
         let size = CGSize(width: label.frame.width + 56, height: label.frame.height + 44)
         super.init()
-        let box = CGRect(x: -size.width / 2, y: 0, width: size.width, height: size.height)
+        let box = CGRect(x: -size.width / 2, y: hangsDown ? -size.height : 0, width: size.width, height: size.height)
         let path = CGMutablePath()
         path.addRoundedRect(in: box, cornerWidth: 28, cornerHeight: 28)
         let tail = CGMutablePath()
-        tail.addLines(between: [CGPoint(x: -16, y: 2), CGPoint(x: -4, y: -26), CGPoint(x: 18, y: 2)])
+        let up: CGFloat = hangsDown ? -1 : 1
+        tail.addLines(between: [CGPoint(x: -16, y: 2 * up), CGPoint(x: -4, y: -26 * up), CGPoint(x: 18, y: 2 * up)])
         tail.closeSubpath()
         let shape = SKShapeNode(path: path.union(tail))
         shape.fillColor = Palette.cream
         shape.strokeColor = Palette.ink
         shape.lineWidth = 5
         addChild(shape)
-        label.position.y = size.height / 2
+        label.position.y = box.midY
         label.zPosition = 1
         addChild(label)
         setScale(0.1)

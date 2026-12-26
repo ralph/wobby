@@ -1,6 +1,6 @@
 # Wobby – Spieldesign
 
-Stand: 25.12.2026 · Umfang: zwei Level, iPhone, iPad und Apple TV
+Stand: 26.12.2026 · Umfang: drei Level, iPhone, iPad und Apple TV
 
 ## Idee in einem Satz
 
@@ -19,6 +19,7 @@ Leitplanken: süß, lustig, **einfach**. Niemand stirbt, niemand blutet. Wer Pec
 | **Tilda** | Schildkröte | Weise, verschenkt eine Schutzblase |
 | **Karlo** | Krabbe | Motzt über Müll, räumt ihn trotzdem weg |
 | **Walfried** | Buckelwal | Bedankt sich, wenn der Walfänger vertrieben ist |
+| **Der Hund** | Fährt in Venedig Fähre | Klein, beige-gelb, neugierig. Hält Robben für Hunde und vermisst seinen Ball |
 
 Man wählt Wobby oder Marieke. Die andere schwimmt als Begleiterin mit; sie kann nicht getroffen werden.
 
@@ -51,17 +52,19 @@ Mit Schwung nach oben springt die Robbe aus dem Wasser – das ist der „Jump�
 | Turbostern | 6 Sekunden schneller und unverwundbar |
 | Kamera | schaltet Fotos frei |
 | Leuchtplankton | macht das Licht um die Robbe 10 Sekunden lang größer |
+| Ball | gehört dem Hund. Die Robbe balanciert ihn auf der Nase und bringt ihn zurück: 300 Punkte |
 | Schmuck / Wunschpaket | neues Teil für die Umkleide |
 
 | Gefahr | Schaden |
 |---|---|
 | Plastiktüte, Sixpack-Ring, Flasche, Chipstüte | 1 Herz |
+| Eistüte, Kaffeebecher | 1 Herz. Touristen lassen sie fallen, am Grund lösen sie sich auf |
 | Angelhaken | 1 Herz |
 | Netz | 1 Herz, kurz verheddert (langsamer) |
 | Hai | 1 Herz, schwimmt feste Bahnen und verfolgt nicht |
 | Leuchtqualle | 1 Herz, schwebt auf und ab |
 | Anglerfisch | 1 Herz, zieht langsam seine Bahn über dem Meeresgrund. Seine Laterne ist harmlos |
-| Schiffsschraube | 2 Herzen, kündigt sich mit Blasen an |
+| Schiffsschraube | 2 Herzen, kündigt sich mit Blasen an. Fahrende Schiffe ziehen sie hinter sich her |
 
 ## Level 1: „Der Weg zum Fest“
 
@@ -91,10 +94,30 @@ Mit Schwung nach oben springt die Robbe aus dem Wasser – das ist der „Jump�
 6. **Sternenstrecke** – Strömung und leuchtende Fischreihen.
 7. **Polarlichtinsel** – das Laternenfest.
 
+## Level 3: „Ciao, Venedig!“
+
+Öffnet sich nach der Laternennacht. Die Kamera blickt hier etwas höher, damit man die Stadt sieht.
+Oben gibt es viel zu entdecken, dafür fahren dort Schiffe. Unten ist es sicherer.
+
+**Neu**
+- **Gondeln** sind harmlos. Man kann darauf springen und sich ausruhen.
+- **Schiffe fahren** hin und her und wenden an beiden Enden.
+- **Übeltäter** fotografiert man wie den Walfänger: Touristenboote werfen dann nichts mehr, Raser werden „geblitzt“.
+- **Der Ball**: Der Hund verliert ihn auf der Fähre, er liegt im versunkenen Palast. Zurückbringen ist freiwillig.
+
+1. **Lagune** – eine Gondel, darüber der Gondoliere-Hut. Hier liegt die Kamera.
+2. **Canal Grande** – ein Vaporetto fährt hin und her, Pfähle stehen im Weg.
+3. **Vor dem Dogenpalast** – zwei überfüllte Touristenboote, es regnet Eis und Becher.
+4. **Die Fähre** – der Hund schaut über die Reling. Die Schraube ist die größte im Spiel.
+5. **Versunkener Palast** – Säulen, Quallen, die Karnevalsmaske und der Ball.
+6. **Raserstrecke** – zwei Motorboote rasen über die besten Schätze hinweg.
+7. **Acqua alta** – Hochwasser schiebt an, lange Fischreihen.
+8. **Bunte Insel** – der Hund wartet, es gibt Eis.
+
 ## Umkleide
 
 Plätze: Kopf, Augen, Hals, Flosse, Hüfte. Pro Platz ein Teil, beide Robben teilen sich die Sammlung,
-jede merkt sich ihr eigenes Outfit. Fünf Teile liegen offen in den Leveln, der Rest steckt in Wunschpaketen.
+jede merkt sich ihr eigenes Outfit. Sieben Teile liegen offen in den Leveln, der Rest steckt in Wunschpaketen.
 Ein Wunschpaket enthält immer ein Teil, das noch fehlt; ist alles da, gibt es Punkte.
 
 ## Technik

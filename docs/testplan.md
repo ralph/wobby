@@ -1,6 +1,6 @@
 # Testplan
 
-Stand: 25.12.2026
+Stand: 26.12.2026
 
 ## 1. Automatische Tests
 
@@ -8,7 +8,7 @@ Stand: 25.12.2026
 swift test --package-path WobbyCore
 ```
 
-44 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide und die Leveldaten.
+51 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide und die Leveldaten.
 Der wichtigste lässt einen Bot jedes Level durchschwimmen. Er schlägt fehl, wenn eines nicht mehr schaffbar ist.
 
 ## 2. Was bereits getestet ist
@@ -67,6 +67,12 @@ Bitte in dieser Reihenfolge. Die ersten drei Punkte konnte der Simulator nicht b
 - [ ] Der Kamerablitz ist hell, aber nicht unangenehm
 - [ ] Gefahren sind immer rechtzeitig zu sehen
 - [ ] Nach einem Update von der ersten Version sind Schmuck und Rekord noch da, und das Nachtlevel ist offen, wenn Level 1 geschafft war
+
+### Venedig
+- [ ] Läuft es flüssig, wenn Stadt, Schiffe und Blasen zugleich zu sehen sind?
+- [ ] Klingt das Bellen nach Hund?
+- [ ] Ist die Fähre mit der großen Schraube zu schwer?
+- [ ] Findet man den Ball, und versteht man, wohin er gehört?
 
 ### Alle Geräte
 - [ ] Schmuck finden, App beenden, neu starten: Schmuck, Outfit und Rekord sind noch da

@@ -13,6 +13,9 @@ final class SceneryNode: SKNode {
     private var aurora: SKNode?
 
     private static let plants = ["kelp", "seaweed", "coralPink", "coralTube", "coralBrain", "coralFan"]
+    private static let venetianPlants = [
+        "seagrass", "sponges", "seagrass", "seaweed", "amphora", "ruin", "lion", "anemonePot", "lostMask", "arch",
+    ]
 
     init(level: Level) {
         self.level = level
@@ -22,6 +25,7 @@ final class SceneryNode: SKNode {
         addBackdrop()
         addDistantWater()
         addClouds()
+        if level.place == .venice { addSkyline() }
         addSeabed()
         addPlants()
         addSurface()
@@ -54,9 +58,13 @@ final class SceneryNode: SKNode {
     }
 
     private func addBackdrop() {
-        let sky = level.isNight
-            ? addSky("skyNight", from: Palette.night, to: Palette.nightLow)
-            : addSky("sky", from: Palette.skyTop, to: Palette.sky)
+        let sky = if level.isNight {
+            addSky("skyNight", from: Palette.night, to: Palette.nightLow)
+        } else if level.place == .venice {
+            addSky("skyVenice", from: Palette.skyTop, to: Palette.warmHaze)
+        } else {
+            addSky("sky", from: Palette.skyTop, to: Palette.sky)
+        }
         if level.isNight { addNightSky(behind: sky) }
         let deepSand = SKSpriteNode(color: Palette.sand, size: CGSize(width: 6000, height: 2000))
         deepSand.anchorPoint = CGPoint(x: 0.5, y: 1)
@@ -125,16 +133,21 @@ final class SceneryNode: SKNode {
         self.sunset = sunset
     }
 
-    /// Lays mirrored pairs of the texture side by side, so that every seam matches.
-    private func addTiles(_ name: String, height: CGFloat, bottom: CGFloat, factor: CGFloat, z: CGFloat) {
+    /// Lays pairs of tiles side by side. Without a second picture the first one is mirrored, so that every seam
+    /// matches.
+    private func addTiles(
+        _ name: String, _ second: String? = nil, height: CGFloat, bottom: CGFloat, factor: CGFloat, z: CGFloat
+    ) {
         let texture = SKTexture.art(name)
         let width = texture.size().width * height / texture.size().height
         let strip = SKNode()
         for index in -4..<6 {
-            let tile = SKSpriteNode(texture: texture, size: CGSize(width: width + 1, height: height))
+            let isSecond = !index.isMultiple(of: 2)
+            let picture = isSecond ? second.map(SKTexture.art) ?? texture : texture
+            let tile = SKSpriteNode(texture: picture, size: CGSize(width: width + 1, height: height))
             tile.anchorPoint = CGPoint(x: 0.5, y: 0)
             tile.position = CGPoint(x: (CGFloat(index) + 0.5) * width, y: bottom)
-            if !index.isMultiple(of: 2) { tile.xScale = -1 }
+            if isSecond, second == nil { tile.xScale = -1 }
             moonlit(tile)
             strip.addChild(tile)
         }
@@ -151,7 +164,15 @@ final class SceneryNode: SKNode {
     }
 
     private func addDistantWater() {
-        addTiles("bg_far", height: Level.surfaceY + 40, bottom: -40, factor: 0.7, z: Layer.water)
+        let picture = level.place == .venice ? "bg_lagoon" : "bg_far"
+        addTiles(picture, height: Level.surfaceY + 40, bottom: -40, factor: 0.7, z: Layer.water)
+    }
+
+    /// Venice on the horizon. It is far away and passes slowly.
+    private func addSkyline() {
+        addTiles(
+            "skylineA", "skylineB", height: 440, bottom: Level.surfaceY - 14, factor: 0.8, z: Layer.sky + 1.5
+        )
     }
 
     private func addSeabed() {
@@ -182,8 +203,9 @@ final class SceneryNode: SKNode {
         // A fixed seed: the sea floor looks the same every time.
         var random = SeededRandom(seed: 7)
         var x = 120.0
+        let plants = level.place == .venice ? Self.venetianPlants : Self.plants
         while x < level.length {
-            let name = Self.plants[Int.random(in: 0..<Self.plants.count, using: &random)]
+            let name = plants[Int.random(in: 0..<plants.count, using: &random)]
             let isKelpForest = level.zone(at: x).map { level.zones[$0].isKelpForest } ?? false
             let art = isKelpForest && Bool.random(using: &random) ? "kelp" : name
             let height = Double.random(in: art == "kelp" ? 200...360 : 90...170, using: &random)
@@ -193,7 +215,7 @@ final class SceneryNode: SKNode {
             plant.zPosition = Layer.seabed + 1
             moonlit(plant)
             if Bool.random(using: &random) { plant.xScale *= -1 }
-            if art == "kelp" || art == "seaweed" {
+            if ["kelp", "seaweed", "seagrass"].contains(art) {
                 plant.run(.sequence([
                     .wait(forDuration: Double.random(in: 0...2, using: &random)),
                     .wobble(by: 0.05, duration: Double.random(in: 1.8...2.8, using: &random)),
@@ -281,7 +303,8 @@ final class SceneryNode: SKNode {
     }
 
     private func addParty() {
-        let party = SKSpriteNode(art: level.isNight ? "lanternParty" : "party", width: 760)
+        let picture = level.place == .venice ? "islandVenice" : level.isNight ? "lanternParty" : "party"
+        let party = SKSpriteNode(art: picture, width: 760)
         party.position = CGPoint(x: level.goalX + 420, y: Level.surfaceY + 145)
         party.zPosition = Layer.things - 3
         addChild(party)

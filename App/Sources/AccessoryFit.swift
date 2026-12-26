@@ -11,17 +11,23 @@ struct AccessoryFit {
     let width: CGFloat
     let angle: CGFloat
 
+    static let ball = AccessoryFit(x: 1, y: 0.97, width: 0.18, angle: 0)
+
     static func of(_ accessory: Accessory, on seal: SealCharacter) -> AccessoryFit {
         switch accessory {
         case .sunglasses where seal == .marieke, .heartGlasses where seal == .marieke:
             AccessoryFit(x: 0.77, y: 0.72, width: 0.27, angle: 0)
+        // One opening has to lie exactly on the eye.
+        case .carnivalMask where seal == .marieke: AccessoryFit(x: 0.775, y: 0.87, width: 0.34, angle: 0)
         case .crown: AccessoryFit(x: 0.78, y: 1.01, width: 0.18, angle: -0.1)
         case .bow: AccessoryFit(x: 0.71, y: 0.95, width: 0.18, angle: 0.31)
         case .flowerWreath: AccessoryFit(x: 0.79, y: 0.96, width: 0.25, angle: -0.21)
         case .sailorHat: AccessoryFit(x: 0.78, y: 1.02, width: 0.20, angle: -0.07)
         case .headlamp: AccessoryFit(x: 0.80, y: 0.90, width: 0.25, angle: -0.1)
+        case .gondolierHat: AccessoryFit(x: 0.77, y: 0.99, width: 0.30, angle: -0.07)
         case .sunglasses: AccessoryFit(x: 0.79, y: 0.71, width: 0.21, angle: 0)
         case .heartGlasses: AccessoryFit(x: 0.79, y: 0.71, width: 0.21, angle: 0)
+        case .carnivalMask: AccessoryFit(x: 0.79, y: 0.78, width: 0.24, angle: 0)
         case .pearlNecklace: AccessoryFit(x: 0.69, y: 0.57, width: 0.29, angle: -0.8)
         case .shellNecklace: AccessoryFit(x: 0.69, y: 0.56, width: 0.30, angle: -0.8)
         case .scarf: AccessoryFit(x: 0.67, y: 0.58, width: 0.18, angle: 0.7)
