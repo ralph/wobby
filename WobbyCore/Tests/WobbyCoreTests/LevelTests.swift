@@ -80,6 +80,12 @@ import Testing
         #expect(playThrough(level).events.contains(.ballReturned))
     }
 
+    @Test func thePuffinGetsAllTheWool() {
+        let (world, events) = playThrough(.norway)
+        #expect(events.contains(.sweaterKnitted))
+        #expect(world.wardrobe.owned.contains(.norwegianSweater))
+    }
+
     @Test func aLevelOpensAfterTheOneBefore() {
         #expect(LevelID.wayToTheParty.isOpen(finished: []))
         #expect(!LevelID.lanternNight.isOpen(finished: []))
@@ -87,6 +93,7 @@ import Testing
         #expect(LevelID.wayToTheParty.next == .lanternNight)
         #expect(LevelID.lanternNight.next == .venice)
         #expect(!LevelID.venice.isOpen(finished: [.wayToTheParty]))
-        #expect(LevelID.venice.next == nil)
+        #expect(LevelID.venice.next == .norway)
+        #expect(LevelID.norway.next == nil)
     }
 }

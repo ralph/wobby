@@ -10,6 +10,8 @@ struct AccessoryFit {
     let y: CGFloat
     let width: CGFloat
     let angle: CGFloat
+    /// Bends with the seal instead of staying stiff. For clothes that cover much of her.
+    var hugsBody = false
 
     static let ball = AccessoryFit(x: 1, y: 0.97, width: 0.18, angle: 0)
 
@@ -34,6 +36,9 @@ struct AccessoryFit {
         case .rainbowBracelet: AccessoryFit(x: 0.59, y: 0.29, width: 0.06, angle: 1.01)
         case .sparkleBracelet: AccessoryFit(x: 0.59, y: 0.29, width: 0.06, angle: 1.01)
         case .tutu: AccessoryFit(x: 0.34, y: 0.48, width: 0.14, angle: 0.07)
+        case .norwegianSweater where seal == .marieke:
+            AccessoryFit(x: 0.548, y: 0.485, width: 0.58, angle: 0, hugsBody: true)
+        case .norwegianSweater: AccessoryFit(x: 0.544, y: 0.498, width: 0.561, angle: 0, hugsBody: true)
         }
     }
 }
@@ -45,7 +50,7 @@ extension Accessory {
     /// The accessory lying on its own. Some look different then, because their inside is visible.
     var iconName: String {
         switch self {
-        case .scarf, .rainbowBracelet, .sparkleBracelet, .tutu: "icon_" + rawValue
+        case .scarf, .rainbowBracelet, .sparkleBracelet, .tutu, .norwegianSweater: "icon_" + rawValue
         default: artName
         }
     }

@@ -23,6 +23,10 @@ final class TitleScene: GameScene {
         soundButton.title = soundTitle
     }
 
+    private lazy var parentsButton: MenuButton = MenuButton(
+        "Für Eltern", color: Palette.deepWater, size: CGSize(width: 220, height: 64)
+    ) { [unowned self] in game.present(ParentsScene(game: game)) }
+
     private var sealTitle: String { "Du bist: " + game.progress.seal.displayName }
     private var soundTitle: String { game.progress.isSoundOn ? "Ton: an" : "Ton: aus" }
 
@@ -36,7 +40,7 @@ final class TitleScene: GameScene {
         addChild(bubbles)
         buildLogo()
         addChild(subtitle)
-        let buttons = [playButton, sealButton, wardrobeButton, soundButton]
+        let buttons = [playButton, sealButton, wardrobeButton, soundButton, parentsButton]
         buttons.forEach(addChild)
         menu.set(buttons)
         super.didMove(to: view)
@@ -73,6 +77,7 @@ final class TitleScene: GameScene {
         for (index, button) in [playButton, sealButton, wardrobeButton, soundButton].enumerated() {
             button.position = CGPoint(x: left, y: top - 325 - CGFloat(index) * 104)
         }
+        parentsButton.position = CGPoint(x: safeFrame.maxX - 120, y: top - 42)
         bubbles.position = CGPoint(x: 0, y: -size.height / 2)
         bubbles.particlePositionRange = CGVector(dx: size.width, dy: 0)
         bubbles.particleLifetime = 6

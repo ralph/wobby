@@ -83,7 +83,7 @@ extension Level {
     private mutating func addFastLane() {
         addCheckpoint(10_750, robbieSays: "Festhalten! Hier geht's ab wie auf der Rutsche!")
         zones.append(Zone(name: "Schnellschwimmstrecke", startX: 10_900))
-        currents.append(Current(box: Box(center: Vec2(12_350, 480), half: Vec2(1450, 260)), push: Vec2(330, 0)))
+        addStream(12_350, 480, halfWidth: 1_450)
         add(.star, 11_050, 480)
         for index in 0..<4 {
             let x = 11_200 + Double(index) * 620

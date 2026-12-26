@@ -29,6 +29,7 @@ enum LaunchOptions {
         case "level": return LevelScene(game: game, level: level)
         case "levels": return LevelSelectScene(game: game)
         case "wardrobe": return WardrobeScene(game: game)
+        case "parents": return ParentsScene(game: game)
         default: break
         }
         #endif

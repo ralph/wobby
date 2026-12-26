@@ -37,6 +37,8 @@ public enum GameEvent: Equatable, Sendable {
     case enteredWater
     case photo(PhotoTarget)
     case ballReturned
+    /// The puffin got all the wool and has knitted at record speed.
+    case sweaterKnitted
     case finished
 }
 
@@ -86,7 +88,7 @@ public struct GameWorld: Sendable {
         static let headlampFactor = 1.25
         static let restTime = 1.8
         static let photoRange = 640.0
-        /// How close the ball has to come before the dog catches it.
+        /// How close the seal has to come before the dog catches the ball or the puffin takes the wool.
         static let throwRange = 420.0
     }
 
@@ -109,7 +111,10 @@ public struct GameWorld: Sendable {
     public private(set) var hasShield = false
     /// Balanced on the nose until the dog is near.
     public private(set) var hasBall = false
-    public private(set) var hasReturnedBall = false
+    /// Wool on its way to the puffin.
+    public private(set) var wool: Set<WoolColor> = []
+    /// Friends who got what they were missing.
+    public private(set) var happyFriends: Set<FriendKind> = []
     public private(set) var collected: Set<Int> = []
     public private(set) var caughtCulprits: Set<Int> = []
     public private(set) var photographedFriends: Set<FriendKind> = []
@@ -169,7 +174,7 @@ public struct GameWorld: Sendable {
 
     /// What a friend has to say right now.
     public func line(of friend: Friend) -> String {
-        hasReturnedBall ? friend.thanks ?? friend.line : friend.line
+        happyFriends.contains(friend.kind) ? friend.thanks ?? friend.line : friend.line
     }
 
     /// What a photo taken right now would show.
@@ -289,7 +294,8 @@ public struct GameWorld: Sendable {
     }
 
     private mutating func resolveSolids() {
-        for solid in level.solids where abs(solid.box.center.x - position.x) < solid.box.half.x + 100 {
+        for solid in level.solids
+        where abs(solid.box.center.x - position.x) < solid.box.half.x + 100 && !hasCaught(solid.culprit) {
             let closest = solid.box.closestPoint(to: position)
             let gap = position - closest
             guard gap.length < Rules.sealRadius else { continue }
@@ -360,6 +366,8 @@ public struct GameWorld: Sendable {
             openGift(index: index, events: &events)
         case .ball:
             hasBall = true
+        case .wool(let color):
+            wool.insert(color)
         }
     }
 
@@ -374,10 +382,10 @@ public struct GameWorld: Sendable {
         if wardrobe.unlock(accessory) { events.append(.accessoryFound(accessory)) }
     }
 
-    /// Holds a missing accessory, but never one that lies openly in this or another level.
+    /// Holds a missing accessory, but never one that has its own place in this or another level.
     private mutating func openGift(index: Int, events: inout [GameEvent]) {
-        let onDisplay = LevelID.allCases.reduce(level.openAccessories) { $0.union($1.level.openAccessories) }
-        let missing = Accessory.allCases.filter { !wardrobe.owned.contains($0) && !onDisplay.contains($0) }
+        let placed = LevelID.allCases.reduce(level.placedAccessories) { $0.union($1.level.placedAccessories) }
+        let missing = Accessory.allCases.filter { !wardrobe.owned.contains($0) && !placed.contains($0) }
         if missing.isEmpty {
             score += Rules.giftPoints
             events.append(.giftBonus)
@@ -462,6 +470,13 @@ public struct GameWorld: Sendable {
         events.append(.photo(target))
     }
 
+    /// Close enough to hand something over.
+    private func isNear(_ kind: FriendKind) -> Bool {
+        phase == .playing && level.friends.contains {
+            $0.kind == kind && abs($0.position.x - position.x) < Rules.throwRange
+        }
+    }
+
     private mutating func checkProgress(_ events: inout [GameEvent]) {
         if let reached = level.checkpoints.lastIndex(where: { $0.x <= position.x }), reached > checkpoint ?? -1 {
             checkpoint = reached
@@ -471,13 +486,17 @@ public struct GameWorld: Sendable {
             zone = current
             events.append(.zoneEntered(current))
         }
-        if phase == .playing, hasBall, level.friends.contains(where: {
-            $0.kind == .dog && abs($0.position.x - position.x) < Rules.throwRange
-        }) {
+        if hasBall, isNear(.dog) {
             hasBall = false
-            hasReturnedBall = true
+            happyFriends.insert(.dog)
             score += Rules.ballPoints
             events.append(.ballReturned)
+        }
+        if wool.count == WoolColor.allCases.count, isNear(.puffin) {
+            wool = []
+            happyFriends.insert(.puffin)
+            find(.norwegianSweater, events: &events)
+            events.append(.sweaterKnitted)
         }
         if phase == .playing, position.x >= level.goalX {
             phase = .finished

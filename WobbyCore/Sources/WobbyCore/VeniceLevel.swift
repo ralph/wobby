@@ -112,7 +112,7 @@ extension Level {
     private mutating func addHighWater() {
         addCheckpoint(14_050, robbieSays: "Acqua alta! Das heißt: Hochwasser. Oder: Rutschbahn!")
         zones.append(Zone(name: "Acqua alta", startX: 14_200))
-        currents.append(Current(box: Box(center: Vec2(15_250, 560), half: Vec2(950, 260)), push: Vec2(330, 0)))
+        addStream(15_250, 560, halfWidth: 950)
         add(.star, 14_330, 560)
         for index in 0..<3 {
             let x = 14_440 + Double(index) * 560

@@ -12,7 +12,7 @@ public enum SealCharacter: String, Codable, CaseIterable, Sendable {
 }
 
 /// Where on the seal an accessory is worn. Only one accessory fits per slot.
-public enum Slot: Sendable { case head, eyes, neck, flipper, waist }
+public enum Slot: Sendable { case head, eyes, neck, flipper, waist, body }
 
 public enum Accessory: String, Codable, CaseIterable, Sendable {
     case crown, bow, flowerWreath, sailorHat, headlamp, gondolierHat
@@ -20,6 +20,7 @@ public enum Accessory: String, Codable, CaseIterable, Sendable {
     case pearlNecklace, shellNecklace, scarf
     case rainbowBracelet, sparkleBracelet
     case tutu
+    case norwegianSweater
 
     public var slot: Slot {
         switch self {
@@ -28,6 +29,7 @@ public enum Accessory: String, Codable, CaseIterable, Sendable {
         case .pearlNecklace, .shellNecklace, .scarf: .neck
         case .rainbowBracelet, .sparkleBracelet: .flipper
         case .tutu: .waist
+        case .norwegianSweater: .body
         }
     }
 
@@ -48,6 +50,7 @@ public enum Accessory: String, Codable, CaseIterable, Sendable {
         case .rainbowBracelet: "Regenbogen-Armband"
         case .sparkleBracelet: "Glitzer-Armband"
         case .tutu: "Röckchen"
+        case .norwegianSweater: "Norwegerpullover"
         }
     }
 }
@@ -71,12 +74,16 @@ public struct Wardrobe: Codable, Equatable, Sendable {
 
     /// Puts the accessory on, or takes it off if the seal already wears it.
     public mutating func toggle(_ accessory: Accessory, on seal: SealCharacter) {
-        guard owned.contains(accessory) else { return }
-        var outfit = outfit(of: seal)
-        if outfit.remove(accessory) == nil {
-            outfit = outfit.filter { $0.slot != accessory.slot }
-            outfit.insert(accessory)
+        if outfit(of: seal).contains(accessory) {
+            outfits[seal.rawValue]?.remove(accessory)
+        } else {
+            wear(accessory, on: seal)
         }
-        outfits[seal.rawValue] = outfit
+    }
+
+    /// Puts it on, in place of whatever else is worn there.
+    public mutating func wear(_ accessory: Accessory, on seal: SealCharacter) {
+        guard owned.contains(accessory) else { return }
+        outfits[seal.rawValue] = outfit(of: seal).filter { $0.slot != accessory.slot }.union([accessory])
     }
 }

@@ -160,6 +160,11 @@ SOUNDS = {
         (sound, at, gain) for at in (0, 0.22)
         for sound, gain in ((sweep(620, 300, 0.13, 14), 0.6), (sweep(1240, 640, 0.1, 18), 0.25), (noise(0.09, 30, 0.5), 0.5))
     )),
+    "rumble": lambda: layered(1.5, (noise(1.4, 1.8, 0.02, 3), 0, 3.0), (sweep(70, 42, 1.4, 1.6, 0.06), 0, 0.7), (noise(0.12, 40, 0.8, 4), 0.55, 0.3), (noise(0.1, 45, 0.8, 5), 0.95, 0.25)),
+    "horn": lambda: layered(2.0, *(
+        ([math.tanh(3 * math.sin(TAU * f * i / RATE)) * min(1, i / RATE * 12, (d - i / RATE) * 8) for i in range(int(d * RATE))], at, 0.35)
+        for f in (116.5, 146.8) for d, at in ((0.35, 0), (1.2, 0.55))
+    )),
     "tap": lambda: melody(["G5"], 0.05, 0.5),
     "win": lambda: melody(["C5", "C5", "C5", "G5", None, "E5", "G5", "C6", "E6", None, "C6"], 0.13, 0.55),
 }

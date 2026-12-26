@@ -10,6 +10,7 @@ final class LevelScene: GameScene {
     private let stage = SKNode()
     private let scenery: SceneryNode
     private let objects: LevelObjects
+    private let salmon = SalmonSchool()
     private let seal: SealNode
     private let companion: SealNode
     private let shield = SKSpriteNode(texture: .bubble, size: CGSize(width: 270, height: 270))
@@ -51,6 +52,8 @@ final class LevelScene: GameScene {
         addChild(stage)
         stage.addChild(scenery)
         stage.addChild(objects)
+        salmon.zPosition = Layer.things - 2
+        stage.addChild(salmon)
 
         seal.wear(game.progress.wardrobe.outfit(of: seal.seal))
         seal.zPosition = Layer.seal
@@ -105,6 +108,7 @@ final class LevelScene: GameScene {
         for event in world.step(deltaTime, input: playerInput) { show(event) }
 
         objects.update(world)
+        salmon.update(world, deltaTime: deltaTime)
         moveSeals(deltaTime: deltaTime)
         moveCamera(deltaTime: deltaTime)
         updateLight(deltaTime: deltaTime)
@@ -153,8 +157,7 @@ final class LevelScene: GameScene {
         let halfWidth = size.width / 2
         let halfHeight = size.height / 2
         let lookAhead = world.facesRight ? 170.0 : -170.0
-        // In Venice the city above the water is worth a look.
-        let lift = world.level.place == .venice ? 130.0 : 40
+        let lift = scenery.look.cameraLift
         let lowest = halfHeight - 50
         let highest = max(Level.topY + 40 - halfHeight, lowest)
         let target = CGPoint(
@@ -244,9 +247,21 @@ final class LevelScene: GameScene {
             hud.announce("Der Ball ist wieder da! +\(GameWorld.Rules.ballPoints)", color: Palette.sun, size: 46, picture: "ball")
             sound.play(.treasure)
             sound.play(.bark)
+        case .sweaterKnitted:
+            hud.announce("Dein Norwegerpullover ist fertig!", color: Palette.sun, size: 46, picture: Accessory.norwegianSweater.iconName)
+            sound.play(.treasure)
+            // Only the first time. Later it is up to the player what the seal wears.
+            if newAccessories.contains(.norwegianSweater) { putOnSweater() }
         case .finished:
             showFinish()
         }
+    }
+
+    /// The seal slips into the new pullover at once.
+    private func putOnSweater() {
+        game.progress.wardrobe.wear(.norwegianSweater, on: seal.seal)
+        seal.wear(game.progress.wardrobe.outfit(of: seal.seal))
+        burst(.sparkle, count: 24, at: seal.position, color: Palette.sun)
     }
 
     private func showCollected(_ kind: CollectibleKind, at place: CGPoint) {
@@ -279,6 +294,12 @@ final class LevelScene: GameScene {
             sound.play(.shell)
         case .ball:
             hud.announce("Der Ball vom Hund! Bring ihn zurück!", color: Palette.sun, size: 46, picture: "ball")
+            sound.play(.treasure)
+        case .wool(let color):
+            hud.announce(
+                "\(color.displayName) Wolle! \(world.wool.count) von \(WoolColor.allCases.count)",
+                color: Palette.sun, size: 46, picture: color.artName
+            )
             sound.play(.treasure)
         case .gift:
             break
@@ -424,7 +445,7 @@ final class LevelScene: GameScene {
         if !newAccessories.isEmpty {
             detail += "\nNeu: " + newAccessories.map(\.displayName).joined(separator: ", ")
         }
-        if let next { detail += "\nNeues Level: \(next.displayName)!" }
+        if let next { detail += "\nNeu: „\(next.displayName)“" }
         // Three narrow buttons side by side keep the tall result card on every screen.
         let small = CGSize(width: 250, height: 88)
         showOverlay(title: id.finishTitle, detail: detail, medals: world.rating, buttonsInRow: true, buttons: [
@@ -548,6 +569,7 @@ extension HazardKind {
         case .anglerfish: "Schnapp! Ein Anglerfisch!"
         case .gelato: "Brrr, kaltes Eis!"
         case .coffeeCup: "Igitt, ein Kaffeebecher!"
+        case .iceChunk: "Brrr, ein Eisbrocken!"
         }
     }
 }
@@ -556,9 +578,10 @@ extension BoatKind {
     /// Written below the photo of a culprit.
     fileprivate var caughtText: String {
         switch self {
-        case .speedboat: "Geblitzt!"
+        case .speedboat, .excursionBoat: "Geblitzt!"
         case .tourBoat: "Ertappt!"
-        case .whaler, .motorboat, .vaporetto, .ferry: "Erwischt!"
+        case .cruiseShip: "Viel zu groß!"
+        case .whaler, .motorboat, .vaporetto, .ferry, .fishingBoat: "Erwischt!"
         }
     }
 }

@@ -98,7 +98,7 @@ extension Level {
     private mutating func addStarLane() {
         addCheckpoint(13_200, robbieSays: "Schau mal, Sternschnuppen! Nein, warte. Das sind Fische.")
         zones.append(Zone(name: "Sternenstrecke", startX: 13_350, darkness: 0.6))
-        currents.append(Current(box: Box(center: Vec2(14_500, 480), half: Vec2(1050, 260)), push: Vec2(330, 0)))
+        addStream(14_500, 480, halfWidth: 1_050)
         add(.star, 13_500, 480)
         for index in 0..<3 {
             let x = 13_640 + Double(index) * 620

@@ -6,11 +6,11 @@ final class LevelSelectScene: GameScene {
     private let water = SKSpriteNode(texture: .art("bg_far"))
     private let heading = FriendlyLabel("Wohin schwimmen wir?", size: 60, color: Palette.sun)
     private let hint = FriendlyLabel("", size: 30, color: Palette.cream)
-    private var shelf = SKNode()
+    private let shelf = SKNode()
     private var cards: [MenuButton] = []
 
     private static let cardSize = CGSize(width: 500, height: 420)
-    private static let cardSpacing = cardSize.width + 50
+    private static let cardSpacing = CGSize(width: cardSize.width + 50, height: cardSize.height * 1.09)
 
     private lazy var backButton: MenuButton = MenuButton(
         "Zurück", color: Palette.deepWater, size: CGSize(width: 240, height: 76)
@@ -22,7 +22,7 @@ final class LevelSelectScene: GameScene {
         addChild(heading)
         addChild(hint)
         cards = LevelID.allCases.map(card)
-        shelf = .row(of: cards, spacing: Self.cardSpacing)
+        cards.forEach(shelf.addChild)
         addChild(shelf)
         addChild(backButton)
         // The newest level is the one most likely wanted.
@@ -30,7 +30,7 @@ final class LevelSelectScene: GameScene {
         menu.set(cards + [backButton], focus: cards[newest])
         super.didMove(to: view)
         // Big pictures that are not part of the sprites. Loaded now, they do not delay the start of the level.
-        if game.progress.isOpen(.venice) { SKTexture.preload(["bg_lagoon", "skylineA", "skylineB"]) }
+        SKTexture.preload(LevelID.allCases.filter(game.progress.isOpen).flatMap { PlaceLook.of($0.level.place).backgrounds })
     }
 
     private func card(for id: LevelID) -> MenuButton {
@@ -81,9 +81,27 @@ final class LevelSelectScene: GameScene {
         let top = heading.position.y - 38
         let bottom = hint.position.y + 22
         shelf.position = CGPoint(x: 0, y: (top + bottom) / 2)
-        shelf.setScale(min(
-            1, (top - bottom) / (Self.cardSize.height * 1.09), safeFrame.width / (CGFloat(cards.count) * Self.cardSpacing)
-        ))
+        arrangeCards(in: CGSize(width: safeFrame.width, height: top - bottom))
+    }
+
+    /// One or more rows, whichever shows the cards bigger. Wide phones get one, an iPad gets two.
+    private func arrangeCards(in room: CGSize) {
+        func columns(_ rows: Int) -> Int { (cards.count + rows - 1) / rows }
+        func scale(_ rows: Int) -> CGFloat {
+            min(
+                1, room.height / (CGFloat(rows) * Self.cardSpacing.height),
+                room.width / (CGFloat(columns(rows)) * Self.cardSpacing.width)
+            )
+        }
+        let rows = scale(2) > scale(1) ? 2 : 1
+        let columns = columns(rows)
+        for (index, card) in cards.enumerated() {
+            card.position = CGPoint(
+                x: (CGFloat(index % columns) - CGFloat(columns - 1) / 2) * Self.cardSpacing.width,
+                y: (CGFloat(rows - 1) / 2 - CGFloat(index / columns)) * Self.cardSpacing.height
+            )
+        }
+        shelf.setScale(scale(rows))
     }
 
     override func update(deltaTime: TimeInterval, input: InputReader.Frame) {

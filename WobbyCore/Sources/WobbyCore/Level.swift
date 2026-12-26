@@ -19,7 +19,19 @@ public enum CollectibleKind: Equatable, Sendable {
     case gift
     /// Belongs to the dog, who would love to have it back.
     case ball
+    /// The puffin knits a pullover from one of each colour.
+    case wool(WoolColor)
+
+    /// Without it a whole part of the level is lost.
+    var isKey: Bool {
+        switch self {
+        case .camera, .ball, .wool: true
+        default: false
+        }
+    }
 }
+
+public enum WoolColor: String, CaseIterable, Sendable { case red, white, blue }
 
 public struct Collectible: Equatable, Sendable {
     public let kind: CollectibleKind
@@ -32,6 +44,7 @@ public enum HazardKind: String, Sendable {
     case hook, net, shark, propeller
     case jellyfish, anglerfish
     case gelato, coffeeCup
+    case iceChunk
 
     var damage: Int { self == .propeller ? 2 : 1 }
 }
@@ -47,9 +60,13 @@ public enum Motion: Equatable, Sendable {
     case cruise(distance: Double, period: Double, phase: Double)
     /// Sinks by `depth`, lies on the ground for a moment, vanishes and starts again at the top.
     case sink(depth: Double, period: Double, phase: Double)
+    /// Breaks off a glacier `height` above the starting point, dives `depth` deep, floats up again and melts.
+    case calve(height: Double, depth: Double, period: Double, phase: Double)
 
     /// Share of a `sink` period that is spent falling.
     private static let fallingShare = 0.86
+    /// When, within a `calve` period, the ice falls, reaches its deepest point, floats and melts.
+    private enum Calving { static let falls = 0.34, deepest = 0.46, floats = 0.68, melts = 0.86 }
 
     public func offset(at time: Double) -> Vec2 {
         switch self {
@@ -66,22 +83,42 @@ public enum Motion: Equatable, Sendable {
         case .sink(let depth, let period, let phase):
             let share = Self.cycle(time, period, phase)
             return Vec2(28 * sin(share * 4 * Double.pi), -depth * min(share / Self.fallingShare, 1))
+        case .calve(let height, let depth, let period, let phase):
+            let share = Self.cycle(time, period, phase)
+            if share < Calving.falls { return Vec2(5 * sin(share * 400), height) }
+            if share < Calving.deepest {
+                let fall = (share - Calving.falls) / (Calving.deepest - Calving.falls)
+                return Vec2(0, height - (height + depth) * fall * fall)
+            }
+            let rise = min((share - Calving.deepest) / (Calving.floats - Calving.deepest), 1)
+            return Vec2(0, -depth * (1 - rise) * (1 - rise))
         }
     }
 
     /// Where something points: -1 is left, 1 is right. Fish turn at once, ships take their time in between.
     public func heading(at time: Double) -> Double {
         switch self {
-        case .still, .sway, .sink: -1
+        case .still, .sway, .sink, .calve: -1
         case .patrol(_, let period, let phase): sin(Self.angle(time, period, phase)) > 0 ? 1 : -1
         case .cruise(_, let period, let phase): min(max(5 * sin(Self.angle(time, period, phase)), -1), 1)
         }
     }
 
-    /// 1 for everything but sunken things, which fade away on the ground.
+    /// 1 for everything but sunken things, which fade away on the ground, and melting ice.
     public func visibility(at time: Double) -> Double {
-        guard case .sink(_, let period, let phase) = self else { return 1 }
-        return min((1 - Self.cycle(time, period, phase)) / (1 - Self.fallingShare), 1)
+        switch self {
+        case .still, .sway, .patrol, .cruise: 1
+        case .sink(_, let period, let phase):
+            min((1 - Self.cycle(time, period, phase)) / (1 - Self.fallingShare), 1)
+        case .calve(_, _, let period, let phase):
+            min((1 - Self.cycle(time, period, phase)) / (1 - Calving.melts), 1)
+        }
+    }
+
+    /// True while ice still rumbles on the glacier, before it falls.
+    public func isRumbling(at time: Double) -> Bool {
+        guard case .calve(_, _, let period, let phase) = self else { return false }
+        return Self.cycle(time, period, phase) < Calving.falls
     }
 
     private static func angle(_ time: Double, _ period: Double, _ phase: Double) -> Double {
@@ -114,12 +151,13 @@ public struct Hazard: Equatable, Sendable {
 public enum BoatKind: String, Sendable {
     case motorboat, whaler
     case vaporetto, tourBoat, ferry, speedboat
+    case fishingBoat, excursionBoat, cruiseShip
 
     /// Up to no good. A photo chases these away.
     var isCulprit: Bool {
         switch self {
-        case .whaler, .tourBoat, .speedboat: true
-        case .motorboat, .vaporetto, .ferry: false
+        case .whaler, .tourBoat, .speedboat, .excursionBoat, .cruiseShip: true
+        case .motorboat, .vaporetto, .ferry, .fishingBoat: false
         }
     }
 
@@ -132,6 +170,9 @@ public enum BoatKind: String, Sendable {
         case .tourBoat: (225, 72, 40)
         case .ferry: (425, 72, 60)
         case .speedboat: (155, 42, 36)
+        case .fishingBoat: (150, 62, 36)
+        case .excursionBoat: (165, 40, 36)
+        case .cruiseShip: (775, 150, 64)
         }
     }
 }
@@ -150,30 +191,37 @@ public struct Boat: Equatable, Sendable {
 public enum SolidKind: String, Sendable {
     case floe, rock, stones
     case gondola, pole, column
+    case pier
+    /// The part of a cruise ship that is in the way. The ship itself is drawn as a boat.
+    case hull
 
     /// Seals can lie on top of it.
-    var isRestingPlace: Bool { self == .floe || self == .gondola }
+    var isRestingPlace: Bool { self == .floe || self == .gondola || self == .pier }
 }
 
 /// Something the seal bumps into without being hurt.
 public struct Solid: Equatable, Sendable {
     public let kind: SolidKind
     public let box: Box
+    /// Number of the ship it belongs to. It leaves together with that ship.
+    public var culprit: Int?
 }
 
 /// Water that pushes everything inside it along.
 public struct Current: Equatable, Sendable {
     public let box: Box
     public let push: Vec2
+    /// Falls into the sea from above.
+    public var isWaterfall = false
 }
 
-public enum FriendKind: String, Sendable { case robbie, tilda, karlo, walfried, dog }
+public enum FriendKind: String, Sendable { case robbie, tilda, karlo, walfried, dog, puffin }
 
 public struct Friend: Equatable, Sendable {
     public let kind: FriendKind
     public let position: Vec2
     public let line: String
-    /// Said instead once the dog has the ball back.
+    /// Said instead once the friend got what was missing: the dog the ball, the puffin the wool.
     public let thanks: String?
     /// Only shows up once this culprit has been chased away.
     public let appearsAfterCulprit: Int?
@@ -183,12 +231,14 @@ public struct Zone: Equatable, Sendable {
     public let name: String
     public let startX: Double
     public var isKelpForest = false
+    /// Salmon swim along with the seal here.
+    public var hasSalmon = false
     /// How dark it is, from 0 (day) to 1 (nothing visible without light).
     public var darkness = 0.0
 }
 
 /// The part of the world a level lies in. Decides what the scenery looks like.
-public enum Place: Sendable { case arctic, venice }
+public enum Place: Sendable { case arctic, venice, fjord }
 
 public struct Level: Sendable {
     public static let seabedY = 110.0
@@ -219,6 +269,11 @@ public struct Level: Sendable {
 
     public func zone(at x: Double) -> Int? { zones.lastIndex { $0.startX <= x } }
 
+    /// Whether the zone at `x` has something special, like a kelp forest.
+    public func has(_ feature: KeyPath<Zone, Bool>, at x: Double) -> Bool {
+        zone(at: x).map { zones[$0][keyPath: feature] } ?? false
+    }
+
     /// A level with darkness anywhere is a night level, with stars, lamps and lanterns.
     public var isNight: Bool { zones.contains { $0.darkness > 0 } }
 
@@ -231,10 +286,14 @@ public struct Level: Sendable {
         return previous + (zones[index].darkness - previous) * share
     }
 
-    /// Accessories lying openly in the level, where everybody can see them.
-    var openAccessories: Set<Accessory> {
+    /// Accessories that have their own place in the level: lying openly, or knitted by the puffin.
+    var placedAccessories: Set<Accessory> {
         Set(collectibles.compactMap { item in
-            if case .accessory(let accessory) = item.kind { accessory } else { nil }
+            switch item.kind {
+            case .accessory(let accessory): accessory
+            case .wool: .norwegianSweater
+            default: nil
+            }
         })
     }
 }
@@ -328,14 +387,59 @@ extension Level {
     public mutating func addTourBoat(_ x: Double) {
         let culprit = culpritCount
         addBoat(.tourBoat, x)
-        let hands = Level.surfaceY + 60
-        for (index, kind) in [HazardKind.gelato, .coffeeCup, .crispPacket].enumerated() {
+        addDroppings([(.gelato, x - 200), (.coffeeCup, x - 30), (.crispPacket, x + 140)], from: 60, culprit: culprit)
+    }
+
+    /// Far too big for the fjord. The hull is in the way, so one has to dive below it, and litter falls at both ends.
+    public mutating func addCruiseShip(_ x: Double) {
+        let culprit = culpritCount
+        addBoat(.cruiseShip, x)
+        // Reaches higher than any jump.
+        let bottom = Level.surfaceY - 210, top = Level.topY + 100
+        solids.append(Solid(
+            kind: .hull, box: Box(center: Vec2(x + 50, (bottom + top) / 2), half: Vec2(660, (top - bottom) / 2)),
+            culprit: culprit
+        ))
+        addDroppings(
+            [(.coffeeCup, x - 900), (.plasticBag, x - 780), (.crispPacket, x + 900)], from: 230, culprit: culprit
+        )
+    }
+
+    /// Things that passengers let fall again and again from `height` above the surface.
+    private mutating func addDroppings(_ things: [(kind: HazardKind, x: Double)], from height: Double, culprit: Int) {
+        let hands = Level.surfaceY + height
+        for (index, thing) in things.enumerated() {
             hazards.append(Hazard(
-                kind: kind, origin: Vec2(x - 200 + Double(index) * 170, hands), shape: .circle(radius: 32),
+                kind: thing.kind, origin: Vec2(thing.x, hands), shape: .circle(radius: 32),
                 motion: .sink(depth: hands - Level.seabedY - 30, period: 7.5, phase: Double(index) * 0.37),
                 culprit: culprit
             ))
         }
+    }
+
+    /// Ice that breaks off the glacier at `x` again and again.
+    public mutating func addIceChunk(_ x: Double, period: Double = 8, phase: Double = 0) {
+        hazards.append(Hazard(
+            kind: .iceChunk, origin: Vec2(x, Level.surfaceY - 10), shape: .circle(radius: 52),
+            motion: .calve(height: 300, depth: 260, period: period, phase: phase), culprit: nil
+        ))
+    }
+
+    /// Carries everybody along to the right.
+    public mutating func addStream(_ x: Double, _ y: Double, halfWidth: Double) {
+        currents.append(Current(box: Box(center: Vec2(x, y), half: Vec2(halfWidth, 260)), push: Vec2(330, 0)))
+    }
+
+    /// Pushes down everybody who swims through it near the surface.
+    public mutating func addWaterfall(_ x: Double) {
+        currents.append(Current(
+            box: Box(center: Vec2(x, Level.surfaceY - 180), half: Vec2(55, 180)), push: Vec2(0, -270), isWaterfall: true
+        ))
+    }
+
+    /// A floating jetty to lie on.
+    public mutating func addPier(_ x: Double) {
+        solids.append(Solid(kind: .pier, box: Box(center: Vec2(x, Level.surfaceY + 4), half: Vec2(230, 30))))
     }
 
     /// A moored gondola. The seal can jump on and rest between bow and gondolier.

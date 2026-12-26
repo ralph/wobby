@@ -1,9 +1,47 @@
 import SpriteKit
 import WobbyCore
 
+/// The pictures that make a place look like itself.
+struct PlaceLook {
+    var sky: (name: String, low: UIColor) = ("sky", Palette.sky)
+    var water = "bg_far"
+    /// Two pictures of the horizon that fit side by side in any order.
+    var skyline: (String, String)?
+    var plants = ["kelp", "seaweed", "coralPink", "coralTube", "coralBrain", "coralFan"]
+    var party = "party"
+
+    /// How much higher than the seal the camera looks. A city or mountains above the water are worth it.
+    var cameraLift: CGFloat { skyline == nil ? 40 : 130 }
+
+    /// Big pictures that are not part of the sprites.
+    var backgrounds: [String] { [water] + (skyline.map { [$0.0, $0.1] } ?? []) }
+
+    static func of(_ place: Place) -> PlaceLook {
+        switch place {
+        case .arctic: PlaceLook()
+        case .venice: PlaceLook(
+            sky: ("skyVenice", Palette.warmHaze), water: "bg_lagoon", skyline: ("skylineA", "skylineB"),
+            plants: [
+                "seagrass", "sponges", "seagrass", "seaweed", "amphora", "ruin", "lion", "anemonePot", "lostMask", "arch",
+            ],
+            party: "islandVenice"
+        )
+        case .fjord: PlaceLook(
+            sky: ("skyFjord", Palette.coolHaze), water: "bg_fjord", skyline: ("fjordA", "fjordB"),
+            plants: [
+                "kelp", "bladderwrack", "coldCoral", "starfishRock", "kelp", "bladderwrack", "mussels", "troll",
+                "dragonShip", "anchor", "rowboat",
+            ],
+            party: "villageNorway"
+        )
+        }
+    }
+}
+
 /// Everything that is only there to look nice: sky, water, sea floor, plants and light.
 final class SceneryNode: SKNode {
     private let level: Level
+    let look: PlaceLook
     /// Layers that follow the camera partly, which creates depth.
     private var parallax: [(node: SKNode, factor: CGFloat, tileWidth: CGFloat)] = []
     private let backdrop = SKNode()
@@ -12,24 +50,21 @@ final class SceneryNode: SKNode {
     private var sunset: SKNode?
     private var aurora: SKNode?
 
-    private static let plants = ["kelp", "seaweed", "coralPink", "coralTube", "coralBrain", "coralFan"]
-    private static let venetianPlants = [
-        "seagrass", "sponges", "seagrass", "seaweed", "amphora", "ruin", "lion", "anemonePot", "lostMask", "arch",
-    ]
-
     init(level: Level) {
         self.level = level
+        look = .of(level.place)
         super.init()
         addChild(backdrop)
         addChild(nearby)
         addBackdrop()
         addDistantWater()
         addClouds()
-        if level.place == .venice { addSkyline() }
+        addSkyline()
         addSeabed()
         addPlants()
         addSurface()
         addCurrents()
+        addGlacier()
         addParty()
     }
 
@@ -60,10 +95,8 @@ final class SceneryNode: SKNode {
     private func addBackdrop() {
         let sky = if level.isNight {
             addSky("skyNight", from: Palette.night, to: Palette.nightLow)
-        } else if level.place == .venice {
-            addSky("skyVenice", from: Palette.skyTop, to: Palette.warmHaze)
         } else {
-            addSky("sky", from: Palette.skyTop, to: Palette.sky)
+            addSky(look.sky.name, from: Palette.skyTop, to: look.sky.low)
         }
         if level.isNight { addNightSky(behind: sky) }
         let deepSand = SKSpriteNode(color: Palette.sand, size: CGSize(width: 6000, height: 2000))
@@ -164,14 +197,14 @@ final class SceneryNode: SKNode {
     }
 
     private func addDistantWater() {
-        let picture = level.place == .venice ? "bg_lagoon" : "bg_far"
-        addTiles(picture, height: Level.surfaceY + 40, bottom: -40, factor: 0.7, z: Layer.water)
+        addTiles(look.water, height: Level.surfaceY + 40, bottom: -40, factor: 0.7, z: Layer.water)
     }
 
-    /// Venice on the horizon. It is far away and passes slowly.
+    /// City or mountains on the horizon. They are far away and pass slowly.
     private func addSkyline() {
+        guard let (first, second) = look.skyline else { return }
         addTiles(
-            "skylineA", "skylineB", height: 440, bottom: Level.surfaceY - 14, factor: 0.8, z: Layer.sky + 1.5
+            first, second, height: 440, bottom: Level.surfaceY - 14, factor: 0.8, z: Layer.sky + 1.5
         )
     }
 
@@ -203,10 +236,9 @@ final class SceneryNode: SKNode {
         // A fixed seed: the sea floor looks the same every time.
         var random = SeededRandom(seed: 7)
         var x = 120.0
-        let plants = level.place == .venice ? Self.venetianPlants : Self.plants
         while x < level.length {
-            let name = plants[Int.random(in: 0..<plants.count, using: &random)]
-            let isKelpForest = level.zone(at: x).map { level.zones[$0].isKelpForest } ?? false
+            let name = look.plants[Int.random(in: 0..<look.plants.count, using: &random)]
+            let isKelpForest = level.has(\.isKelpForest, at: x)
             let art = isKelpForest && Bool.random(using: &random) ? "kelp" : name
             let height = Double.random(in: art == "kelp" ? 200...360 : 90...170, using: &random)
             let plant = SKSpriteNode(art: art, height: height)
@@ -215,7 +247,7 @@ final class SceneryNode: SKNode {
             plant.zPosition = Layer.seabed + 1
             moonlit(plant)
             if Bool.random(using: &random) { plant.xScale *= -1 }
-            if ["kelp", "seaweed", "seagrass"].contains(art) {
+            if ["kelp", "seaweed", "seagrass", "bladderwrack"].contains(art) {
                 plant.run(.sequence([
                     .wait(forDuration: Double.random(in: 0...2, using: &random)),
                     .wobble(by: 0.05, duration: Double.random(in: 1.8...2.8, using: &random)),
@@ -272,6 +304,7 @@ final class SceneryNode: SKNode {
 
     private func addCurrents() {
         for current in level.currents {
+            if current.isWaterfall { addWaterfall(current); continue }
             let streaks = SKEmitterNode()
             streaks.particleTexture = .bubble
             streaks.particleBirthRate = current.box.half.x / 20
@@ -302,8 +335,69 @@ final class SceneryNode: SKNode {
         }
     }
 
+    /// A cliff with falling water, and below the surface the bubbles it tears down.
+    private func addWaterfall(_ current: Current) {
+        let box = current.box
+        let foot = CGPoint(x: box.center.x, y: box.center.y + box.half.y)
+        // Neighbours differ a little, like sisters do.
+        let variety = (box.center.x / 370).truncatingRemainder(dividingBy: 1)
+        let cliff = SKSpriteNode(art: "waterfall", height: 600 + 80 * variety)
+        if variety > 0.5 { cliff.xScale *= -1 }
+        cliff.position = CGPoint(x: foot.x, y: foot.y - 16 + cliff.size.height / 2)
+        cliff.zPosition = Layer.things - 3
+        nearby.add(cliff)
+
+        let water = SKEmitterNode.bubbles(rate: 40, speed: 330)
+        water.emissionAngle = -.pi / 2
+        water.emissionAngleRange = 0.12
+        water.particleLifetime = box.half.y * 2 / 330
+        water.particleLifetimeRange = 0.3
+        water.particlePositionRange = CGVector(dx: box.half.x * 1.6, dy: 0)
+        water.particleScale = 0.55
+        water.position = foot
+        // In front of what lies behind the fall.
+        water.zPosition = Layer.companion - 1
+        water.advanceSimulationTime(1.5)
+        nearby.add(water)
+
+        let spray = SKEmitterNode.bubbles(rate: 30, speed: 110)
+        spray.particleTexture = .glow
+        spray.particleLifetime = 0.7
+        spray.particlePositionRange = CGVector(dx: box.half.x * 2, dy: 12)
+        spray.particleScale = 0.4
+        spray.emissionAngleRange = 2
+        spray.position = foot
+        spray.zPosition = Layer.surface + 1
+        nearby.add(spray)
+    }
+
+    /// The wall the ice breaks off from.
+    private func addGlacier() {
+        let ice = level.hazards.filter { $0.kind == .iceChunk }.map(\.origin.x)
+        guard var x = ice.min(), let end = ice.max() else { return }
+        x -= 200
+        let start = x
+        while x < end + 200 {
+            let wall = SKSpriteNode(art: "glacier", width: 900)
+            wall.anchorPoint = CGPoint(x: 0, y: 0)
+            wall.position = CGPoint(x: x, y: Level.surfaceY - 24)
+            wall.zPosition = Layer.things - 3
+            nearby.add(wall)
+            x += wall.size.width - 60
+        }
+        // Mountains hide where the pictures end.
+        for (edge, side) in [(start, 1.0), (x + 60, -1.0)] {
+            let cliff = SKSpriteNode(art: "cliff", height: 540)
+            cliff.xScale *= side
+            cliff.anchorPoint = CGPoint(x: 0.5, y: 0)
+            cliff.position = CGPoint(x: edge, y: Level.surfaceY - 24)
+            cliff.zPosition = Layer.things - 2.5
+            nearby.add(cliff)
+        }
+    }
+
     private func addParty() {
-        let picture = level.place == .venice ? "islandVenice" : level.isNight ? "lanternParty" : "party"
+        let picture = level.isNight ? "lanternParty" : look.party
         let party = SKSpriteNode(art: picture, width: 760)
         party.position = CGPoint(x: level.goalX + 420, y: Level.surfaceY + 145)
         party.zPosition = Layer.things - 3

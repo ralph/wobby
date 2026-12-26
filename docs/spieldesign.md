@@ -1,6 +1,6 @@
 # Wobby – Spieldesign
 
-Stand: 26.12.2026 · Umfang: drei Level, iPhone, iPad und Apple TV
+Stand: 26.12.2026 · Umfang: vier Level, iPhone, iPad und Apple TV
 
 ## Idee in einem Satz
 
@@ -19,6 +19,7 @@ Leitplanken: süß, lustig, **einfach**. Niemand stirbt, niemand blutet. Wer Pec
 | **Tilda** | Schildkröte | Weise, verschenkt eine Schutzblase |
 | **Karlo** | Krabbe | Motzt über Müll, räumt ihn trotzdem weg |
 | **Walfried** | Buckelwal | Bedankt sich, wenn der Walfänger vertrieben ist |
+| **Der Papageitaucher** | Wohnt am Fjord | Strickt für sein Leben gern, braucht dafür aber Wolle in drei Farben |
 | **Der Hund** | Fährt in Venedig Fähre | Klein, beige-gelb, neugierig. Hält Robben für Hunde und vermisst seinen Ball |
 
 Man wählt Wobby oder Marieke. Die andere schwimmt als Begleiterin mit; sie kann nicht getroffen werden.
@@ -53,12 +54,14 @@ Mit Schwung nach oben springt die Robbe aus dem Wasser – das ist der „Jump�
 | Kamera | schaltet Fotos frei |
 | Leuchtplankton | macht das Licht um die Robbe 10 Sekunden lang größer |
 | Ball | gehört dem Hund. Die Robbe balanciert ihn auf der Nase und bringt ihn zurück: 300 Punkte |
+| Wollknäuel | Rot, weiß und blau. Hat der Papageitaucher alle drei, strickt er den Norwegerpullover |
 | Schmuck / Wunschpaket | neues Teil für die Umkleide |
 
 | Gefahr | Schaden |
 |---|---|
 | Plastiktüte, Sixpack-Ring, Flasche, Chipstüte | 1 Herz |
 | Eistüte, Kaffeebecher | 1 Herz. Touristen lassen sie fallen, am Grund lösen sie sich auf |
+| Eisbrocken | 1 Herz. Erst grummelt der Gletscher, dann fällt das Eis, taucht wieder auf und schmilzt |
 | Angelhaken | 1 Herz |
 | Netz | 1 Herz, kurz verheddert (langsamer) |
 | Hai | 1 Herz, schwimmt feste Bahnen und verfolgt nicht |
@@ -114,11 +117,42 @@ Oben gibt es viel zu entdecken, dafür fahren dort Schiffe. Unten ist es sichere
 7. **Acqua alta** – Hochwasser schiebt an, lange Fischreihen.
 8. **Bunte Insel** – der Hund wartet, es gibt Eis.
 
+## Level 4: „Hei, Norwegen!“
+
+Öffnet sich nach Venedig. Auch hier blickt die Kamera etwas höher, damit man Berge und Dörfer sieht.
+
+**Neu**
+- **Das Kreuzfahrtschiff** ist viel zu groß für den Fjord. Der Rumpf versperrt den Weg, man taucht darunter durch.
+  Nur von unten passt es ins Bild. Nach dem Foto tutet es, dreht um und fährt nach Hause.
+- **Lachse** schwimmen in zwei Abschnitten mit und springen neben der Robbe aus dem Wasser.
+- **Wasserfälle** drücken nach unten. Tief unten ist es ruhig.
+- **Gletschereis** kündigt sich mit Grummeln an.
+- **Drei Wollknäuel**: Der Papageitaucher am Steg wünscht sich Wolle, der am Ziel strickt daraus den Pullover.
+  Fehlt eine Farbe, versucht man es beim nächsten Mal.
+
+1. **Fischerdorf** – rote, gelbe und weiße Holzhäuser, ein Steg, ein freundlicher Fischer. Hier liegt die Kamera.
+2. **Lachsschwarm** – die rote Wolle hängt so hoch, dass man springen muss.
+3. **Ausflugsboote** – zwei Schlauchboote rasen hin und her.
+4. **Das Riesenschiff** – unter dem Rumpf liegt die weiße Wolle. Walfried bekommt wieder Luft.
+5. **Sieben Schwestern** – sieben Wasserfälle, hinter dem letzten ein Wunschpaket.
+6. **Gletscher** – Eisbrocken fallen, auf der Eisscholle liegt die blaue Wolle.
+7. **Lachsstrom** – die schnelle Strecke mitten im Schwarm.
+8. **Fest im Dorf** – Stabkirche, Waffeln und der fertige Pullover.
+
+**Was daran stimmt**: Rote Häuser gibt es in Norwegen und Schweden. In Norwegen war Rot die billigste Farbe, Weiß
+zeigte Wohlstand. Auf dem Festland reicht wohl nur ein Gletscher bis ans Meer, der Øksfjordjøkelen im Norden.
+Das Muster mit den Punkten heißt wirklich „Läuse“, die Jacke dazu Lusekofte.
+
 ## Umkleide
 
-Plätze: Kopf, Augen, Hals, Flosse, Hüfte. Pro Platz ein Teil, beide Robben teilen sich die Sammlung,
-jede merkt sich ihr eigenes Outfit. Sieben Teile liegen offen in den Leveln, der Rest steckt in Wunschpaketen.
+Plätze: Kopf, Augen, Hals, Körper, Flosse, Hüfte. Pro Platz ein Teil, beide Robben teilen sich die Sammlung,
+jede merkt sich ihr eigenes Outfit. Sieben Teile liegen offen in den Leveln, eines strickt der Papageitaucher, der Rest steckt in Wunschpaketen.
 Ein Wunschpaket enthält immer ein Teil, das noch fehlt; ist alles da, gibt es Punkte.
+
+## Für Eltern
+
+Eine Seite, erreichbar oben rechts im Titelbild: keine Daten, keine Werbung, keine Käufe, kein Konto. Dazu die
+Adresse der Datenschutzerklärung, auf iPhone und iPad mit einem Knopf, der sie im Browser öffnet.
 
 ## Technik
 

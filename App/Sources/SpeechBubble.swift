@@ -1,18 +1,17 @@
 import SpriteKit
 
 final class SpeechBubble: SKNode {
-    /// Bottom and top without the tail, relative to `position`.
-    private let span: ClosedRange<CGFloat>
-    /// Where the bubble belongs. It only leaves this height to stay on the screen.
-    private let home: CGFloat
+    /// The bubble without its tail, relative to `position`.
+    private let box: CGRect
+    /// Where the bubble belongs. It only leaves this place to stay on the screen.
+    private let home: CGPoint
 
     /// The tail ends just below `place`, or just above it for a bubble that hangs down.
     init(_ text: String, at place: CGPoint, hangsDown: Bool) {
         let label = FriendlyLabel(text, size: 27, color: Palette.ink, outline: nil, maxWidth: 380)
         let size = CGSize(width: label.frame.width + 56, height: label.frame.height + 44)
-        let box = CGRect(x: -size.width / 2, y: hangsDown ? -size.height : 0, width: size.width, height: size.height)
-        span = box.minY...box.maxY
-        home = place.y
+        box = CGRect(x: -size.width / 2, y: hangsDown ? -size.height : 0, width: size.width, height: size.height)
+        home = place
         super.init()
         position = place
         let path = CGMutablePath()
@@ -37,9 +36,12 @@ final class SpeechBubble: SKNode {
     required init?(coder: NSCoder) { fatalError("Created in code") }
 
     /// Friends on the sea floor can be heard near the surface too, and the other way round.
-    func stay(between bottom: CGFloat, and top: CGFloat) {
-        let margin: CGFloat = 30
-        position.y = max(min(home, top - margin - span.upperBound), bottom + margin - span.lowerBound)
+    func stay(in view: CGRect) {
+        let room = view.insetBy(dx: 30, dy: 30)
+        position = CGPoint(
+            x: max(min(home.x, room.maxX - box.maxX), room.minX - box.minX),
+            y: max(min(home.y, room.maxY - box.maxY), room.minY - box.minY)
+        )
     }
 
     func close() {

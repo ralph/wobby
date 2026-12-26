@@ -41,8 +41,9 @@ Startargumente, nur in Debug-Builds (Xcode: *Edit Scheme → Run → Arguments*)
 |---|---|
 | `-autopilot YES` | der Bot spielt |
 | `-screen level` | direkt ins Level |
-| `-level lanternNight`, `-level venice` | Nachtlevel oder Venedig statt Level 1, zusammen mit `-screen level` |
+| `-level lanternNight`, `-level venice`, `-level norway` | ein anderes Level statt Level 1, zusammen mit `-screen level` |
 | `-screen levels` | direkt zur Levelauswahl |
+| `-screen parents` | direkt zu „Für Eltern“ |
 | `-startX 7300` | weiter hinten im Level beginnen |
 | `-lives 1` | mit weniger Leben beginnen |
 | `-screen wardrobe -allAccessories YES` | Umkleide mit allem Schmuck |
