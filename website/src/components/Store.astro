@@ -1,0 +1,11 @@
+---
+// Until the release a promise, afterwards Apple's official badge, unaltered and served from this site.
+import { appStoreURL, released } from '../data/site';
+---
+{released ? (
+  <a href={appStoreURL} class="inline-block rounded-[10px]">
+    <img src="/assets/app-store-badge-de.svg" alt="Laden im App Store" width="156" height="52" class="block h-[52px] w-auto" />
+  </a>
+) : (
+  <p class="inline-flex min-h-[52px] items-center rounded-full border-[3px] border-ink bg-sun px-7 font-display text-[19px] font-bold text-ink">Bald im App Store</p>
+)}

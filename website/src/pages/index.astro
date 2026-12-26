@@ -1,0 +1,214 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import Store from '../components/Store.astro';
+
+import wobby from '../assets/wobby.webp';
+import wobbyHappy from '../assets/wobby_happy.webp';
+import marieke from '../assets/marieke.webp';
+import robbie from '../assets/robbie.webp';
+import tilda from '../assets/tilda.webp';
+import karlo from '../assets/karlo.webp';
+import walfried from '../assets/walfried.webp';
+import puffin from '../assets/puffin.webp';
+import dog from '../assets/dog.webp';
+import jellyfish from '../assets/jellyfish.webp';
+import party from '../assets/party.webp';
+import camera from '../assets/camera.webp';
+import star from '../assets/star.webp';
+import shell from '../assets/shell.webp';
+import golden from '../assets/fishGolden.webp';
+import striped from '../assets/fishStriped.webp';
+import cloudA from '../assets/cloud0.webp';
+import cloudB from '../assets/cloud1.webp';
+import seabed from '../assets/seabed.webp';
+import kelp from '../assets/kelp.webp';
+import coral from '../assets/coralPink.webp';
+import fan from '../assets/coralFan.webp';
+import shotDay from '../assets/shot-day.webp';
+import shotNight from '../assets/shot-night.webp';
+import shotVenice from '../assets/shot-venice.webp';
+import shotNorway from '../assets/shot-norway.webp';
+import shotWardrobe from '../assets/shot-wardrobe.webp';
+
+const journeys = [
+  {
+    title: 'Der Weg zum Fest',
+    text: 'Durch den Tangwald, um den Müllstrudel herum und am Hai-Riff vorbei. Am Ende wartet die Eisinsel mit Torte.',
+    shot: shotDay, alt: 'Wobby schwimmt durch den hellen Tangwald, vor ihr eine Reihe Fische.',
+    guest: walfried, guestClass: 'w-[46%] -bottom-[13%] -right-[9%]',
+  },
+  {
+    title: 'Die Laternennacht',
+    text: 'Es ist dunkel, aber nie ganz schwarz. Quallen, Plankton und Polarlichter zeigen den Weg, und die Kamera blitzt.',
+    shot: shotNight, alt: 'Wobby schwimmt bei Nacht durch leuchtende Quallen.',
+    guest: jellyfish, guestClass: 'w-[25%] -bottom-[14%] -left-[7%]',
+  },
+  {
+    title: 'Ciao, Venedig!',
+    text: 'Auf der Gondel ausruhen, unter dem Vaporetto durchtauchen und einem kleinen Hund seinen Ball zurückbringen.',
+    shot: shotVenice, alt: 'Wobby schwimmt unter Booten durch die Lagune von Venedig.',
+    guest: dog, guestClass: 'w-[29%] -bottom-[14%] -right-[6%]',
+  },
+  {
+    title: 'Hei, Norwegen!',
+    text: 'Mit den Lachsen springen, hinter Wasserfälle schauen und Wolle für den Papageitaucher sammeln. Er strickt daraus einen Pullover.',
+    shot: shotNorway, alt: 'Wobby schwimmt durch einen Fjord mit bunten Holzhäusern am Ufer.',
+    guest: puffin, guestClass: 'w-[23%] -bottom-[15%] -left-[5%]',
+  },
+];
+
+const controls = [
+  { image: golden, title: 'Schwimmen', text: 'Links ziehen, und die Robbe schwimmt hinterher. In jede Richtung.' },
+  { image: star, title: 'Schwung', text: 'Rechts tippen. Mit Schwung nach oben fliegt sie im Bogen aus dem Wasser.' },
+  { image: camera, title: 'Klick', text: 'Walfänger und Müllwerfer hauen ab, sobald du sie fotografierst.' },
+];
+
+const friends = [
+  { name: 'Robbie', image: robbie, says: 'Ich komm gleich … ups.', text: 'Wartet an den Rettungsringen und redet ohne Pause.' },
+  { name: 'Tilda', image: tilda, says: 'Langsam, Kind.', text: 'Sehr alt, sehr weise. Verschenkt Schutzblasen.' },
+  { name: 'Karlo', image: karlo, says: 'Bin ich hier die Müllabfuhr? … Na gut, ja.', text: 'Schimpft über den Müll und räumt ihn trotzdem weg.' },
+];
+
+const parents = [
+  ['Keine Werbung', 'Und keine In-App-Käufe. Es gibt nichts, wofür man aus Versehen bezahlen könnte.'],
+  ['Keine Daten', 'Kein Konto, kein Tracking. Der Spielstand bleibt auf dem Gerät.'],
+  ['Kein Internet nötig', 'Läuft im Flugzeug, auf der Rückbank und im Funkloch.'],
+  ['Kein Zeitdruck', 'Kein Countdown. Pausieren geht jederzeit.'],
+  ['Niemand stirbt', 'Wer Pech hat, ruht sich kurz aus und schwimmt weiter.'],
+  ['Nichts geht verloren', 'Gesammelter Schmuck bleibt für immer in der Umkleide.'],
+];
+const wave = 'M0 30 Q60 0 120 30 T240 30 T360 30 T480 30 T600 30 T720 30 T840 30 T960 30 T1080 30 T1200 30 T1320 30 T1440 30 T1560 30 T1680 30 T1800 30 T1920 30 T2040 30 T2160 30 T2280 30 T2400 30 T2520 30 T2640 30 T2760 30 T2880 30 T3000 30 T3120 30 T3240 30 T3360 30 T3480 30 T3600 30 T3720 30 T3840 30 V80 H0Z';
+---
+<Base title="Wobby – ein Robben-Abenteuer für iPhone und iPad" description="Wobby und Marieke schwimmen zum Fest auf der Eisinsel: ein süßes, einfaches Unterwasserspiel für iPhone und iPad. Ohne Werbung, ohne In-App-Käufe, ohne Konto.">
+  <header id="top" class="hero relative isolate overflow-clip">
+    <div class="sky relative pb-[clamp(90px,15vw,190px)]">
+      <Image src={cloudA} alt="" class="cloud pointer-events-none absolute top-[17%] left-[3%] w-[clamp(110px,18vw,240px)] max-md:top-[9%] max-md:opacity-70" />
+      <Image src={cloudB} alt="" class="cloud pointer-events-none absolute top-[34%] right-[4%] w-[clamp(90px,14vw,190px)] max-md:top-[12%] max-md:opacity-70" />
+      <Nav landing />
+      <div class="relative mx-auto max-w-[900px] px-6 pt-[clamp(28px,5vw,64px)] text-center">
+        <h1 class="text-[clamp(46px,9vw,104px)] font-extrabold">Schwimm los, Wobby!</h1>
+        <p class="mx-auto mt-5 max-w-[620px] text-[clamp(18px,2.2vw,22px)] leading-[1.5] font-medium">
+          Auf der Eisinsel wartet ein Fest. Zwei Robben machen sich auf den Weg, quer durchs Meer, über Venedig und Norwegen.
+        </p>
+        <div class="mt-7"><Store /></div>
+        <p class="mt-3 text-[15px] font-medium">Für iPhone und iPad ab iOS 26</p>
+      </div>
+    </div>
+
+    <div class="hero-sea relative h-[clamp(250px,34vw,440px)]">
+      <svg class="waves absolute bottom-[calc(100%-1px)] left-0 h-[42px] w-[3840px] max-w-none" viewBox="0 0 3840 80" preserveAspectRatio="none" aria-hidden="true">
+        <path d={wave} fill="#46cfd2" />
+      </svg>
+      <Image src={golden} alt="" class="fish absolute top-[62%] left-[9%] w-[clamp(34px,5vw,64px)] -scale-x-100" />
+      <Image src={striped} alt="" class="fish absolute top-[30%] right-[8%] w-[clamp(34px,5vw,64px)]" />
+      <Image src={golden} alt="" class="fish absolute top-[76%] right-[20%] w-[clamp(28px,4vw,52px)]" />
+      <div class="marieke absolute top-[34%] left-[17%] w-[clamp(170px,30vw,400px)] max-sm:left-[4%]">
+        <Image src={marieke} alt="Marieke, eine junge graue Robbe mit großen Augen" loading="eager" />
+      </div>
+      <button id="wobby" type="button" class="absolute -top-[13%] left-[44%] block w-[clamp(200px,35vw,470px)] cursor-pointer max-sm:left-[40%]" aria-label="Wobby springen lassen">
+        <span class="relative block">
+          <Image src={wobby} alt="Wobby, eine wuschelige cremeweiße Robbe" loading="eager" fetchpriority="high" class="calm" />
+          <Image src={wobbyHappy} alt="" loading="eager" class="laughing absolute inset-0 h-full w-full opacity-0" />
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="dive relative isolate overflow-clip">
+    <div class="airs" aria-hidden="true">
+      {[[6, 7, 26], [91, 12, 40], [4, 24, 34], [94, 36, 22], [7, 47, 44], [90, 58, 30], [5, 71, 24], [93, 82, 38]].map(([x, y, size]) => (
+        <span class="air" style={`left:${x}%;top:${y}%;width:${size}px;height:${size}px`}></span>
+      ))}
+    </div>
+
+    <section class="mx-auto max-w-[1180px] px-6 pt-20 pb-10" aria-labelledby="spielen">
+      <h2 id="spielen" class="text-center text-[clamp(34px,5.4vw,60px)] font-extrabold">Zwei Daumen genügen</h2>
+      <ul class="controls mt-12 grid gap-x-6 gap-y-14 md:grid-cols-3">
+        {controls.map((item) => (
+          <li class="panel relative px-6 pt-14 pb-7 text-center">
+            <Image src={item.image} alt="" class="absolute -top-9 left-1/2 h-[76px] w-auto -translate-x-1/2" />
+            <h3 class="text-[28px] font-bold">{item.title}</h3>
+            <p class="mt-2">{item.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="reisen" class="mx-auto max-w-[1180px] scroll-mt-6 px-6 pt-20" aria-labelledby="reisen-titel">
+      <h2 id="reisen-titel" class="text-center text-[clamp(34px,5.4vw,60px)] font-extrabold">Vier Reisen</h2>
+      <div class="mt-12 grid gap-[clamp(72px,10vw,120px)]">
+        {journeys.map((journey, index) => (
+          <article class:list={['journey grid items-center gap-x-12 gap-y-6', index % 2 === 1 ? 'md:grid-cols-[1fr_1.65fr]' : 'md:grid-cols-[1.65fr_1fr]']}>
+            <div class:list={['relative', index % 2 === 1 && 'md:order-2']}>
+              <Image class="shot" src={journey.shot} alt={journey.alt} widths={[640, 1000, 1400]} sizes="(min-width: 1180px) 680px, (min-width: 768px) 58vw, 92vw" />
+              <Image class:list={['guest absolute h-auto', journey.guestClass]} src={journey.guest} alt="" />
+            </div>
+            <div class:list={['max-md:pt-6', index % 2 === 1 && 'md:order-1']}>
+              <h3 class="text-[clamp(28px,3.6vw,42px)] font-bold">{journey.title}</h3>
+              <p class="mt-3">{journey.text}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-[1180px] px-6 pt-32" aria-labelledby="freunde">
+      <h2 id="freunde" class="text-center text-[clamp(34px,5.4vw,60px)] font-extrabold">Unterwegs triffst du</h2>
+      <ul class="friends mt-12 grid gap-10 md:grid-cols-3">
+        {friends.map((friend) => (
+          <li class="flex flex-col items-center text-center">
+            <p class="bubble flex min-h-[84px] items-center px-5 py-3 font-semibold">„{friend.says}“</p>
+            <Image src={friend.image} alt="" class="friend mt-5 h-[190px] w-auto object-contain" />
+            <h3 class="mt-4 text-[28px] font-bold">{friend.name}</h3>
+            <p class="mt-1 max-w-[290px]">{friend.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="mx-auto grid max-w-[1180px] items-center gap-x-12 gap-y-8 px-6 pt-32 md:grid-cols-[1fr_1.65fr]" aria-labelledby="umkleide">
+      <div>
+        <h2 id="umkleide" class="text-[clamp(34px,5vw,56px)] font-extrabold">Robbe mit Hut</h2>
+        <p class="mt-4">Krönchen, Herzbrille, Gondoliere-Hut, Röckchen: Überall im Meer ist etwas zum Anziehen versteckt. In der Umkleide probieren Wobby und Marieke alles an.</p>
+      </div>
+      <Image class="shot" src={shotWardrobe} alt="Die Umkleide: Wobby trägt gesammelten Schmuck, daneben die Auswahl." widths={[640, 1000, 1400]} sizes="(min-width: 1180px) 680px, (min-width: 768px) 58vw, 92vw" />
+    </section>
+
+    <section id="eltern" class="mx-auto max-w-[1180px] scroll-mt-6 px-6 pt-32 pb-24" aria-labelledby="eltern-titel">
+      <div class="panel px-[clamp(22px,5vw,60px)] py-[clamp(34px,5vw,56px)]">
+        <h2 id="eltern-titel" class="text-[clamp(32px,4.6vw,52px)] font-extrabold">Für Eltern</h2>
+        <dl class="mt-8 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+          {parents.map(([term, detail]) => (
+            <div>
+              <dt class="font-display text-[22px] leading-tight font-bold">{term}</dt>
+              <dd class="mt-1.5 text-[17px]">{detail}</dd>
+            </div>
+          ))}
+        </dl>
+        <p class="mt-8 text-[17px]">Alle Texte im Spiel sind auf Deutsch. Wer noch nicht liest, kommt auch mit Hinschauen weit. <a class="font-semibold underline underline-offset-[3px]" href="/datenschutz/">Zur Datenschutzerklärung</a></p>
+      </div>
+    </section>
+
+    <section class="finale relative px-6 pt-8 text-center" aria-labelledby="fest">
+      <h2 id="fest" class="text-[clamp(38px,6.4vw,72px)] font-extrabold">Das Fest wartet</h2>
+      <Image src={party} alt="Die Eisinsel mit Iglu, Luftballons und Torte" class="party mx-auto mt-6 w-[min(560px,88vw)]" />
+      <div class="relative z-10 mt-6"><Store /></div>
+      <button id="still" type="button" class="relative z-10 mx-auto mt-5 block cursor-pointer text-[15px] text-foam underline underline-offset-4 hover:text-white" hidden>Animationen anhalten</button>
+      <div class="ground relative -mx-6 mt-4 h-[clamp(120px,18vw,240px)]" aria-hidden="true">
+        <Image src={kelp} alt="" class="weed absolute bottom-[34%] left-[7%] w-[clamp(50px,8vw,110px)]" />
+        <Image src={coral} alt="" class="absolute bottom-[34%] left-[19%] w-[clamp(56px,8vw,110px)]" />
+        <Image src={fan} alt="" class="absolute right-[18%] bottom-[34%] w-[clamp(56px,8vw,110px)]" />
+        <Image src={kelp} alt="" class="weed absolute right-[6%] bottom-[34%] w-[clamp(44px,7vw,96px)] -scale-x-100" />
+        <Image src={seabed} alt="" class="absolute bottom-0 left-0 h-[62%] w-full object-cover object-top" />
+        <Image src={shell} alt="" class="absolute bottom-[18%] left-[62%] w-[clamp(30px,4vw,54px)] rotate-12" />
+      </div>
+    </section>
+  </main>
+  <Footer />
+  <script>
+    import '../scripts/motion';
+  </script>
+</Base>

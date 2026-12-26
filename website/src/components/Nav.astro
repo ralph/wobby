@@ -1,0 +1,21 @@
+---
+import { Image } from 'astro:assets';
+import icon from '../assets/icon.png';
+import { routes } from '../data/site';
+
+interface Props { landing?: boolean }
+const { landing = false } = Astro.props;
+const link = 'font-semibold text-ink no-underline underline-offset-[5px] hover:underline';
+---
+<nav class="relative z-10 mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4" aria-label="Hauptmenü">
+  <a class="mr-auto flex items-center gap-2.5 font-display text-[21px] font-bold text-ink no-underline" href={landing ? '#top' : routes.home}>
+    <Image src={icon} alt="" width={36} height={36} class="size-9 rounded-[22%]" densities={[1, 2, 3]} />Wobby
+  </a>
+  {landing && (
+    <>
+      <a class:list={[link, 'max-sm:hidden']} href="#reisen">Reisen</a>
+      <a class:list={[link, 'max-sm:hidden']} href="#eltern">Für Eltern</a>
+    </>
+  )}
+  <a class={link} href={routes.support}>Support</a>
+</nav>
