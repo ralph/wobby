@@ -58,7 +58,8 @@ public enum Accessory: String, Codable, CaseIterable, Sendable {
 /// Everything found so far, and what each seal is wearing.
 public struct Wardrobe: Codable, Equatable, Sendable {
     public private(set) var owned: Set<Accessory> = []
-    private var outfits: [String: Set<Accessory>] = [:]
+    /// By the seal's raw value. A seal that was never dressed has no entry.
+    private(set) var outfits: [String: Set<Accessory>] = [:]
 
     public init() {}
 
@@ -85,5 +86,11 @@ public struct Wardrobe: Codable, Equatable, Sendable {
     public mutating func wear(_ accessory: Accessory, on seal: SealCharacter) {
         guard owned.contains(accessory) else { return }
         outfits[seal.rawValue] = outfit(of: seal).filter { $0.slot != accessory.slot }.union([accessory])
+    }
+
+    /// Adds everything found elsewhere, and the outfits of seals that were never dressed here.
+    mutating func merge(owned found: Set<Accessory>, outfits others: [String: Set<Accessory>]) {
+        owned.formUnion(found)
+        outfits.merge(others.mapValues(owned.intersection)) { own, _ in own }
     }
 }

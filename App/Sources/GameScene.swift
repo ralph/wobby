@@ -30,6 +30,8 @@ class GameScene: SKScene {
     /// True if the menu button of the Apple TV remote should lead out of the app.
     var menuButtonLeavesApp: Bool { false }
     func appWillResignActive() {}
+    /// Another device of the player has brought something new.
+    func progressArrived() {}
 
     // MARK: Size
 

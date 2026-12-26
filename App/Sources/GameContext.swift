@@ -5,57 +5,50 @@ import WobbyCore
 final class GameContext {
     let input = InputReader()
     var present: (GameScene) -> Void = { _ in }
+    /// Called when another device of the player has brought something new.
+    var progressArrived: () -> Void = {}
 
     /// Off while testing with things that were never found.
     var savesProgress = true
-    var progress: Progress {
-        didSet { if savesProgress { progress.save() } }
+    var progress: SavedProgress {
+        didSet {
+            guard savesProgress, progress != oldValue else { return }
+            progress.save()
+            cloud.add(progress, replacingOutfits: !isMerging)
+        }
     }
 
+    private let cloud = CloudSave()
+    private var isMerging = false
+
     init() {
-        progress = Progress.load()
+        progress = SavedProgress.load()
+        mergeCloud()
+        cloud.onChange = { [weak self] in self?.mergeCloud() }
+    }
+
+    private func mergeCloud() {
+        guard savesProgress else { return }
+        var merged = progress
+        merged.merge(cloud.saved)
+        // The cloud may lack something too, for example at the first start with iCloud.
+        cloud.add(merged, replacingOutfits: false)
+        guard merged != progress else { return }
+        isMerging = true
+        progress = merged
+        isMerging = false
+        progressArrived()
     }
 }
 
 /// Saved between launches.
-struct Progress: Codable, Equatable {
-    var seal = SealCharacter.wobby
-    var wardrobe = Wardrobe()
-    /// Best result per level, by its raw value. Only finished levels have one.
-    var bestScores: [String: Int] = [:]
-    var isSoundOn = true
-
+extension SavedProgress {
     private static let key = "progress"
 
-    init() {}
-
-    /// Missing values keep their defaults, so progress saved by an older version is never lost.
-    init(from decoder: Decoder) throws {
-        let saved = try decoder.container(keyedBy: CodingKeys.self)
-        seal = try saved.decodeIfPresent(SealCharacter.self, forKey: .seal) ?? seal
-        wardrobe = try saved.decodeIfPresent(Wardrobe.self, forKey: .wardrobe) ?? wardrobe
-        isSoundOn = try saved.decodeIfPresent(Bool.self, forKey: .isSoundOn) ?? isSoundOn
-        if let scores = try saved.decodeIfPresent([String: Int].self, forKey: .bestScores) {
-            bestScores = scores
-        } else {
-            // The first version knew one level and one score.
-            let old = try decoder.container(keyedBy: OldKeys.self)
-            if let score = try old.decodeIfPresent(Int.self, forKey: .bestScore), score > 0 {
-                bestScores[LevelID.wayToTheParty.rawValue] = score
-            }
-        }
-    }
-
-    private enum OldKeys: String, CodingKey { case bestScore }
-
-    func isOpen(_ level: LevelID) -> Bool {
-        level.isOpen(finished: Set(bestScores.keys.compactMap(LevelID.init)))
-    }
-
-    static func load() -> Progress {
+    static func load() -> SavedProgress {
         guard let data = UserDefaults.standard.data(forKey: key),
-              let progress = try? JSONDecoder().decode(Progress.self, from: data)
-        else { return Progress() }
+              let progress = try? JSONDecoder().decode(SavedProgress.self, from: data)
+        else { return SavedProgress() }
         return progress
     }
 

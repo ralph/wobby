@@ -20,6 +20,7 @@ final class GameViewController: GCEventViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         game.present = { [weak self] scene in self?.show(scene) }
+        game.progressArrived = { [weak self] in self?.scene?.progressArrived() }
         UIApplication.shared.isIdleTimerDisabled = true
         Sound.shared.isOn = game.progress.isSoundOn
         LaunchOptions.firstScene(for: game).map(show)

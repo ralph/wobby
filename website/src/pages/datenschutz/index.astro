@@ -2,7 +2,7 @@
 import Page from '../../layouts/Page.astro';
 import { owner } from '../../data/owner';
 ---
-<Page title="Datenschutzerklärung" description="Wobby sammelt keine Daten: kein Konto, keine Werbung, kein Tracking. Der Spielstand bleibt auf deinem Gerät.">
+<Page title="Datenschutzerklärung" description="Wobby sammelt keine Daten: kein Konto, keine Werbung, kein Tracking. Der Spielstand liegt nur auf deinen Geräten und in deiner iCloud.">
   <h1>Datenschutz&shy;erklärung</h1>
   <p class="intro">Für das Spiel Wobby und diese Website. Stand: 26. Dezember 2026</p>
 
@@ -15,11 +15,12 @@ import { owner } from '../../data/owner';
   <p>{owner.name}<br />{owner.street}<br />{owner.postcode} {owner.city}<br />E-Mail: <a href={`mailto:${owner.email}`}>{owner.email}</a></p>
 
   <h2>Was das Spiel speichert</h2>
-  <p>Wobby merkt sich, welche Level geschafft sind, deine Rekorde, den gesammelten Schmuck, was die Robben gerade tragen, welche Robbe du spielst und ob der Ton an ist. Das alles liegt nur auf deinem Gerät. Machst du ein Backup des Geräts, etwa mit iCloud, kann der Spielstand darin enthalten sein; wir haben darauf keinen Zugriff.</p>
-  <p>Löschst du das Spiel, ist auch der Spielstand auf dem Gerät weg.</p>
+  <p>Wobby merkt sich, welche Level geschafft sind, deine Rekorde, den gesammelten Schmuck, was die Robben gerade tragen, welche Robbe du spielst und ob der Ton an ist. Das alles liegt auf deinem Gerät.</p>
+  <p>Bist du bei iCloud angemeldet, liegen Level, Rekorde, Schmuck und Outfits zusätzlich in deinem eigenen iCloud-Speicher bei Apple. So erscheinen sie auch auf deinen anderen Geräten. Wir haben darauf keinen Zugriff und können nichts davon sehen. Für iCloud gilt die Datenschutzrichtlinie von Apple. Möchtest du das nicht, schalte iCloud in den Einstellungen des Geräts für Wobby aus.</p>
+  <p>Löschst du das Spiel, ist der Spielstand auf dem Gerät weg. In deiner iCloud bleibt er liegen, damit er nach einer neuen Installation wieder da ist.</p>
 
   <h2>Was das Spiel nicht tut</h2>
-  <p>Wobby baut selbst keine Verbindung ins Internet auf und läuft auch ohne. Es fragt nicht nach Namen, Alter, Standort, Kontakten oder Fotos. Die Kamera im Spiel ist nur gemalt: Sie benutzt nicht die Kamera deines Geräts. Es stecken keine Programmteile anderer Firmen für Werbung oder Analyse darin.</p>
+  <p>Wobby läuft ohne Internet. Nur für den Abgleich mit deiner iCloud nutzt dein Gerät eine Verbindung. Es fragt nicht nach Namen, Alter, Standort, Kontakten oder Fotos. Die Kamera im Spiel ist nur gemalt: Sie benutzt nicht die Kamera deines Geräts. Es stecken keine Programmteile anderer Firmen für Werbung oder Analyse darin.</p>
   <p>Unter „Für Eltern“ führt ein Knopf zu dieser Seite. Erst wenn du ihn antippst, öffnet sich der Browser.</p>
 
   <h2>App Store und TestFlight</h2>
