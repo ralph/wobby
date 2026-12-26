@@ -322,7 +322,11 @@ final class LevelObjects: SKNode {
         return lights
     }
 
-    func follow(cameraX: CGFloat) { nearby.follow(cameraX: cameraX) }
+    /// `view` is the part of the level on the screen.
+    func follow(_ view: CGRect) {
+        nearby.follow(cameraX: view.midX)
+        speech?.bubble.stay(between: view.minY, and: view.maxY)
+    }
 
     /// The ship flees, takes its net and propeller along, and whoever hid from it comes out.
     func chaseAway(_ culprit: Int) {
@@ -382,13 +386,13 @@ final class LevelObjects: SKNode {
         speech = nil
         guard let nearest, let line else { return }
         let (friend, node) = friends[nearest]
-        // Up there a bubble would be out of sight for a seal below, so it hangs into the water.
+        // Above the water there is no room for a bubble, so it hangs down from there.
         let isAboveWater = friend.position.y > Level.surfaceY
-        let bubble = SpeechBubble(line, hangsDown: isAboveWater)
         let height = node.calculateAccumulatedFrame().height
-        bubble.position = CGPoint(
+        let place = CGPoint(
             x: friend.position.x, y: isAboveWater ? Level.surfaceY - 110 : friend.position.y + height / 2 + 30
         )
+        let bubble = SpeechBubble(line, at: place, hangsDown: isAboveWater)
         bubble.zPosition = Layer.speech
         addChild(bubble)
         speech = (nearest, line, bubble)

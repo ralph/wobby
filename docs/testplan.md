@@ -20,6 +20,8 @@ Alles im Simulator, nichts auf einem echten Gerät.
 | Titelbild | ✅ | ✅ | ✅ |
 | Level 1 mit Bot bis zum Fest | ✅ | ✅ | ✅ |
 | Nachtlevel mit Bot bis zum Laternenfest | ✅ | nur Anfang | ✅ |
+| Venedig mit Bot bis zur bunten Insel | ✅ | ✅ | ✅ |
+| Venedig von Hand | offen | offen | offen |
 | Levelauswahl, auch mit geschlossenem Nachtlevel | ✅ Touch | nur Anzeige | ✅ mit simulierter Fernbedienung |
 | Umkleide | ✅ | nur Anzeige | ✅ mit simulierter Fernbedienung |
 | Pause | ✅ | offen | ✅ |

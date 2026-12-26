@@ -164,7 +164,8 @@ final class LevelScene: GameScene {
         cameraNode.position.x += (target.x - cameraNode.position.x) * min(deltaTime * 3.2, 1)
         cameraNode.position.y += (target.y - cameraNode.position.y) * min(deltaTime * 4, 1)
         scenery.follow(cameraX: cameraNode.position.x)
-        objects.follow(cameraX: cameraNode.position.x)
+        let corner = CGPoint(x: cameraNode.position.x - halfWidth, y: cameraNode.position.y - halfHeight)
+        objects.follow(CGRect(origin: corner, size: size))
     }
 
     /// The seal always carries a little light. Plankton and the head lamp make it bigger.
