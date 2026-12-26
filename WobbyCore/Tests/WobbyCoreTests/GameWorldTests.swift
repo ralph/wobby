@@ -22,8 +22,8 @@ private func run(
     return events
 }
 
-private func hazard(_ kind: HazardKind, at position: Vec2, whaler: Int? = nil) -> Hazard {
-    Hazard(kind: kind, origin: position, shape: .circle(radius: 30), motion: .still, whaler: whaler)
+private func hazard(_ kind: HazardKind, at position: Vec2, culprit: Int? = nil) -> Hazard {
+    Hazard(kind: kind, origin: position, shape: .circle(radius: 30), motion: .still, culprit: culprit)
 }
 
 @Suite struct Swimming {
@@ -290,8 +290,8 @@ private func hazard(_ kind: HazardKind, at position: Vec2, whaler: Int? = nil) -
         emptyLevel {
             if withCamera { $0.add(.camera, 500, 480) }
             $0.addBoat(.whaler, 900)
-            $0.addNet(1300, bottomY: 380, whaler: 0)
-            $0.addFriend(.walfried, 1000, 330, says: "Danke!", afterWhaler: 0)
+            $0.addNet(1300, bottomY: 380, culprit: 0)
+            $0.addFriend(.walfried, 1000, 330, says: "Danke!", afterCulprit: 0)
         }
     }
 
@@ -300,7 +300,7 @@ private func hazard(_ kind: HazardKind, at position: Vec2, whaler: Int? = nil) -
         run(&world, seconds: 0.1)
         #expect(!world.isPresent(world.level.friends[0]))
         let events = world.step(frame, input: PlayerInput(photo: true))
-        #expect(events.contains(.photo(.whaler(0))))
+        #expect(events.contains(.photo(.culprit(0))))
         #expect(world.score == 500)
         #expect(world.level.hazards.allSatisfy { !world.isActive($0) })
         #expect(world.isPresent(world.level.friends[0]))
@@ -309,7 +309,7 @@ private func hazard(_ kind: HazardKind, at position: Vec2, whaler: Int? = nil) -
     @Test func withoutCameraNothingHappens() {
         var world = GameWorld(level: whalerLevel(withCamera: false))
         #expect(world.step(frame, input: PlayerInput(photo: true)).isEmpty)
-        #expect(world.chasedWhalers.isEmpty)
+        #expect(world.caughtCulprits.isEmpty)
     }
 
     @Test func aFriendCountsOnlyOnce() {
@@ -321,5 +321,88 @@ private func hazard(_ kind: HazardKind, at position: Vec2, whaler: Int? = nil) -
         #expect(world.step(frame, input: PlayerInput(photo: true)).contains(.photo(.friend(.tilda))))
         #expect(world.step(frame, input: PlayerInput(photo: true)).contains(.photo(.nothing)))
         #expect(world.score == 50)
+    }
+}
+
+@Suite struct Venice {
+    @Test func aCaughtSpeedboatIsWhereItDrivesNotWhereItStarted() {
+        var world = GameWorld(level: emptyLevel {
+            $0.add(.camera, 500, 480)
+            // Starts far away and is close after half a period.
+            $0.addBoat(.speedboat, 2000, distance: -1500, period: 8)
+        })
+        run(&world, seconds: 0.1)
+        #expect(world.photoTarget == .nothing)
+        run(&world, seconds: 3.9)
+        #expect(world.photoTarget == .culprit(0))
+    }
+
+    @Test func thePropellerStaysAtTheStern() {
+        let level = emptyLevel { $0.addBoat(.vaporetto, 1000, distance: 800, period: 16) }
+        let boat = level.boats[0]
+        let propeller = level.hazards[0]
+        // Right in the first half of the period, left in the second.
+        #expect(propeller.position(at: 4).x < boat.x(at: 4) - 100)
+        #expect(propeller.position(at: 12).x > boat.x(at: 12) + 100)
+        for time in stride(from: 0.0, to: 16, by: 1.0 / 60) {
+            let step = propeller.position(at: time + 1.0 / 60).x - propeller.position(at: time).x
+            #expect(abs(step) < 20)
+        }
+    }
+
+    @Test func litterSinksToTheGroundAndIsHarmlessOnceFaded() {
+        let motion = Motion.sink(depth: 700, period: 10, phase: 0)
+        #expect(motion.offset(at: 0).y == 0)
+        #expect(abs(motion.offset(at: 9).y + 700) < 0.001)
+        #expect(motion.visibility(at: 5) == 1)
+        #expect(motion.visibility(at: 9.9) < 0.1)
+
+        func hearts(startingAt phase: Double) -> Int {
+            var world = GameWorld(level: emptyLevel {
+                $0.hazards = [Hazard(
+                    kind: .gelato, origin: Vec2(500, 480), shape: .circle(radius: 30),
+                    motion: .sink(depth: 0, period: 10, phase: phase), culprit: nil
+                )]
+            })
+            run(&world, seconds: 0.1)
+            return world.hearts
+        }
+        #expect(hearts(startingAt: 0.5) == 2)
+        #expect(hearts(startingAt: 0.98) == 3)
+    }
+
+    @Test func aPhotoStopsTheTouristsFromDroppingThings() {
+        var world = GameWorld(level: emptyLevel {
+            $0.add(.camera, 500, 480)
+            $0.addTourBoat(1000)
+        })
+        run(&world, seconds: 0.1)
+        #expect(world.level.hazards.count == 4)
+        #expect(world.step(frame, input: PlayerInput(photo: true)).contains(.photo(.culprit(0))))
+        #expect(world.level.hazards.allSatisfy { !world.isActive($0) })
+    }
+
+    @Test func theSealRestsOnAGondola() {
+        var level = emptyLevel { $0.addGondola(500) }
+        level.start = Vec2(500, 1050)
+        var world = GameWorld(level: level)
+        run(&world, seconds: 1.5)
+        #expect(world.isGrounded)
+    }
+
+    @Test func theDogGetsTheBallBackOnce() {
+        var world = GameWorld(level: emptyLevel {
+            $0.add(.ball, 500, 480)
+            $0.addFriend(.dog, 1500, 1000, says: "Wuff!", thanks: "Mein Ball!")
+        })
+        run(&world, seconds: 0.1)
+        #expect(world.hasBall)
+        #expect(world.line(of: world.level.friends[0]) == "Wuff!")
+        var events: [GameEvent] = []
+        for _ in 0..<300 { events += world.step(frame, input: PlayerInput(move: Vec2(1, 0))) }
+        #expect(events.count { $0 == .ballReturned } == 1)
+        #expect(!world.hasBall && world.hasReturnedBall)
+        #expect(world.score == GameWorld.Rules.ballPoints)
+        #expect(world.line(of: world.level.friends[0]) == "Mein Ball!")
     }
 }

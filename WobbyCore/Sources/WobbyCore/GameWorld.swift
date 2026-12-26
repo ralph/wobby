@@ -16,7 +16,7 @@ public struct PlayerInput: Equatable, Sendable {
     }
 }
 
-public enum PhotoTarget: Equatable, Sendable { case whaler(Int), friend(FriendKind), nothing }
+public enum PhotoTarget: Equatable, Sendable { case culprit(Int), friend(FriendKind), nothing }
 
 /// Things that happened during a step. The app turns them into sound, animation and text.
 public enum GameEvent: Equatable, Sendable {
@@ -36,6 +36,7 @@ public enum GameEvent: Equatable, Sendable {
     case leftWater
     case enteredWater
     case photo(PhotoTarget)
+    case ballReturned
     case finished
 }
 
@@ -60,8 +61,9 @@ public struct GameWorld: Sendable {
         public static let shellPoints = 50
         public static let accessoryPoints = 100
         public static let giftPoints = 200
-        public static let whalerPoints = 500
+        public static let culpritPoints = 500
         public static let friendPoints = 50
+        public static let ballPoints = 300
         public static let sealRadius = 42.0
         static let pickupRadius = 82.0
         static let swimSpeed = 310.0
@@ -84,6 +86,8 @@ public struct GameWorld: Sendable {
         static let headlampFactor = 1.25
         static let restTime = 1.8
         static let photoRange = 640.0
+        /// How close the ball has to come before the dog catches it.
+        static let throwRange = 420.0
     }
 
     public let level: Level
@@ -103,8 +107,11 @@ public struct GameWorld: Sendable {
     public private(set) var shells = 0
     public private(set) var hasCamera = false
     public private(set) var hasShield = false
+    /// Balanced on the nose until the dog is near.
+    public private(set) var hasBall = false
+    public private(set) var hasReturnedBall = false
     public private(set) var collected: Set<Int> = []
-    public private(set) var chasedWhalers: Set<Int> = []
+    public private(set) var caughtCulprits: Set<Int> = []
     public private(set) var photographedFriends: Set<FriendKind> = []
     public private(set) var checkpoint: Int?
     public private(set) var zone: Int?
@@ -145,7 +152,7 @@ public struct GameWorld: Sendable {
     public var isDashing: Bool { time < dashUntil }
 
     public func isActive(_ hazard: Hazard) -> Bool {
-        hazard.whaler.map { !chasedWhalers.contains($0) } ?? true
+        hazard.culprit.map { !caughtCulprits.contains($0) } ?? true
     }
 
     /// False for what was collected already, and for spare cameras once there is one.
@@ -154,17 +161,23 @@ public struct GameWorld: Sendable {
     }
 
     public func isPresent(_ friend: Friend) -> Bool {
-        friend.appearsAfterWhaler.map(chasedWhalers.contains) ?? true
+        friend.appearsAfterCulprit.map(caughtCulprits.contains) ?? true
+    }
+
+    /// What a friend has to say right now.
+    public func line(of friend: Friend) -> String {
+        hasReturnedBall ? friend.thanks ?? friend.line : friend.line
     }
 
     /// What a photo taken right now would show.
     public var photoTarget: PhotoTarget {
         guard hasCamera else { return .nothing }
-        let whalers = level.boats.filter { boat in
-            boat.whaler.map { !chasedWhalers.contains($0) } ?? false && abs(boat.x - position.x) < Rules.photoRange
+        func distance(_ boat: Boat) -> Double { abs(boat.x(at: time) - position.x) }
+        let culprits = level.boats.filter { boat in
+            boat.culprit.map { !caughtCulprits.contains($0) } ?? false && distance(boat) < Rules.photoRange
         }
-        if let whaler = whalers.min(by: { abs($0.x - position.x) < abs($1.x - position.x) })?.whaler {
-            return .whaler(whaler)
+        if let culprit = culprits.min(by: { distance($0) < distance($1) })?.culprit {
+            return .culprit(culprit)
         }
         let friend = level.friends.first {
             isPresent($0) && !photographedFriends.contains($0.kind)
@@ -181,8 +194,8 @@ public struct GameWorld: Sendable {
             default: false
             }
         }
-        let share = Double(fish + shells + chasedWhalers.count * 5)
-            / Double(max(treasures + level.whalerCount * 5, 1))
+        let share = Double(fish + shells + caughtCulprits.count * 5)
+            / Double(max(treasures + level.culpritCount * 5, 1))
         return share >= 0.75 ? 3 : share >= 0.4 ? 2 : 1
     }
 
@@ -285,7 +298,7 @@ public struct GameWorld: Sendable {
             position = exit + normal * Rules.sealRadius
             let speedIntoSolid = velocity.x * normal.x + velocity.y * normal.y
             if speedIntoSolid < 0 { velocity += normal * -speedIntoSolid }
-            if solid.kind == .floe, normal.y > 0.7, position.y > Level.surfaceY { isGrounded = true }
+            if solid.kind.isRestingPlace, normal.y > 0.7, position.y > Level.surfaceY { isGrounded = true }
         }
     }
 
@@ -342,6 +355,8 @@ public struct GameWorld: Sendable {
             find(accessory, events: &events)
         case .gift:
             openGift(index: index, events: &events)
+        case .ball:
+            hasBall = true
         }
     }
 
@@ -374,8 +389,10 @@ public struct GameWorld: Sendable {
 
     private mutating func checkHazards(_ events: inout [GameEvent]) {
         guard !isSafe, !hasStar else { return }
-        for hazard in level.hazards where abs(hazard.origin.x - position.x) < 900 && isActive(hazard) {
+        for hazard in level.hazards where isActive(hazard) {
             let hazardPosition = hazard.position(at: time)
+            // Half gone counts as gone: nobody gets hurt by what can hardly be seen.
+            guard abs(hazardPosition.x - position.x) < 300, hazard.motion.visibility(at: time) > 0.5 else { continue }
             guard hazard.shape.touches(circleAt: position, radius: Rules.sealRadius, position: hazardPosition)
             else { continue }
             hit(by: hazard, at: hazardPosition, events: &events)
@@ -430,9 +447,9 @@ public struct GameWorld: Sendable {
         guard hasCamera else { return }
         let target = photoTarget
         switch target {
-        case .whaler(let whaler):
-            chasedWhalers.insert(whaler)
-            score += Rules.whalerPoints
+        case .culprit(let culprit):
+            caughtCulprits.insert(culprit)
+            score += Rules.culpritPoints
         case .friend(let friend):
             photographedFriends.insert(friend)
             score += Rules.friendPoints
@@ -450,6 +467,14 @@ public struct GameWorld: Sendable {
         if let current = level.zone(at: position.x), current > zone ?? -1 {
             zone = current
             events.append(.zoneEntered(current))
+        }
+        if phase == .playing, hasBall, level.friends.contains(where: {
+            $0.kind == .dog && abs($0.position.x - position.x) < Rules.throwRange
+        }) {
+            hasBall = false
+            hasReturnedBall = true
+            score += Rules.ballPoints
+            events.append(.ballReturned)
         }
         if phase == .playing, position.x >= level.goalX {
             phase = .finished

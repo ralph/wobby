@@ -15,16 +15,16 @@ public enum SealCharacter: String, Codable, CaseIterable, Sendable {
 public enum Slot: Sendable { case head, eyes, neck, flipper, waist }
 
 public enum Accessory: String, Codable, CaseIterable, Sendable {
-    case crown, bow, flowerWreath, sailorHat, headlamp
-    case sunglasses, heartGlasses
+    case crown, bow, flowerWreath, sailorHat, headlamp, gondolierHat
+    case sunglasses, heartGlasses, carnivalMask
     case pearlNecklace, shellNecklace, scarf
     case rainbowBracelet, sparkleBracelet
     case tutu
 
     public var slot: Slot {
         switch self {
-        case .crown, .bow, .flowerWreath, .sailorHat, .headlamp: .head
-        case .sunglasses, .heartGlasses: .eyes
+        case .crown, .bow, .flowerWreath, .sailorHat, .headlamp, .gondolierHat: .head
+        case .sunglasses, .heartGlasses, .carnivalMask: .eyes
         case .pearlNecklace, .shellNecklace, .scarf: .neck
         case .rainbowBracelet, .sparkleBracelet: .flipper
         case .tutu: .waist
@@ -38,8 +38,10 @@ public enum Accessory: String, Codable, CaseIterable, Sendable {
         case .flowerWreath: "Blumenkranz"
         case .sailorHat: "Matrosenmütze"
         case .headlamp: "Stirnlampe"
+        case .gondolierHat: "Gondoliere-Hut"
         case .sunglasses: "Sonnenbrille"
         case .heartGlasses: "Herzbrille"
+        case .carnivalMask: "Karnevalsmaske"
         case .pearlNecklace: "Perlenkette"
         case .shellNecklace: "Muschelkette"
         case .scarf: "Schal"

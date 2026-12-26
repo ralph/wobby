@@ -1,11 +1,12 @@
 /// The levels in the order in which they are played.
 public enum LevelID: String, CaseIterable, Sendable {
-    case wayToTheParty, lanternNight
+    case wayToTheParty, lanternNight, venice
 
     public var level: Level {
         switch self {
         case .wayToTheParty: .wayToTheParty
         case .lanternNight: .lanternNight
+        case .venice: .venice
         }
     }
 
@@ -13,6 +14,7 @@ public enum LevelID: String, CaseIterable, Sendable {
         switch self {
         case .wayToTheParty: "Der Weg zum Fest"
         case .lanternNight: "Die Laternennacht"
+        case .venice: "Ciao, Venedig!"
         }
     }
 
@@ -21,6 +23,23 @@ public enum LevelID: String, CaseIterable, Sendable {
         switch self {
         case .wayToTheParty: "Das Fest kann beginnen!"
         case .lanternNight: "Das Laternenfest beginnt!"
+        case .venice: "Eis für alle!"
+        }
+    }
+
+    /// Tells what the camera is for.
+    public var photoHint: String {
+        switch self {
+        case .wayToTheParty, .lanternNight: "Knips die Walfänger!"
+        case .venice: "Knips Müllwerfer und Raser!"
+        }
+    }
+
+    /// What photos have achieved, for the result card.
+    public var catchSummary: String {
+        switch self {
+        case .wayToTheParty, .lanternNight: "Walfänger vertrieben"
+        case .venice: "Übeltäter erwischt"
         }
     }
 
