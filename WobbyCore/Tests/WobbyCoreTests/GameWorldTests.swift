@@ -173,6 +173,28 @@ private func hazard(_ kind: HazardKind, at position: Vec2, whaler: Int? = nil) -
         #expect(world.lives == GameWorld.Rules.startLives + 1)
     }
 
+    @Test func aSecondCameraIsNotNeeded() {
+        var world = GameWorld(level: emptyLevel { $0.add(.camera, 500, 480); $0.add(.camera, 510, 480) })
+        let events = run(&world, seconds: 0.1)
+        #expect(events.count { if case .collected = $0 { true } else { false } } == 1)
+        #expect(!world.isAvailable(0) && !world.isAvailable(1))
+    }
+
+    @Test func planktonGlowsForAWhile() {
+        var world = GameWorld(level: emptyLevel { $0.add(.plankton, 500, 480) })
+        run(&world, seconds: 0.1)
+        #expect(world.isGlowing)
+        let bright = world.lightRadius(wearing: [])
+        run(&world, seconds: 11)
+        #expect(!world.isGlowing)
+        #expect(world.lightRadius(wearing: []) < bright)
+    }
+
+    @Test func headlampShinesFurther() {
+        let world = GameWorld(level: emptyLevel())
+        #expect(world.lightRadius(wearing: [.headlamp]) > world.lightRadius(wearing: [.crown]))
+    }
+
     @Test func giftHoldsSomethingNew() {
         var world = GameWorld(level: emptyLevel { $0.add(.gift, 500, 480) })
         run(&world, seconds: 0.1)

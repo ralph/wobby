@@ -63,5 +63,20 @@ iPhone und Apple TV sind ohnehin quer, das iPad soll es auch sein. iPadOS 27 bea
 zusammen mit dem Schalter `UIRequiresFullScreen`. Apple hat ihn abgekündigt, der Build warnt deshalb.
 Fällt er weg, dreht sich das Spiel auf dem iPad wieder mit. Das Layout kann das (siehe 12) und bleibt darum so.
 
+## 16. Umdrehen nur mit Absicht
+Die Robbe dreht sich erst um, wenn der Stick deutlich zur Seite zeigt und das länger als 0,07 Sekunden.
+Vorher reichte ein leicht schiefer Daumen, und Kamera und Begleiterin schwenkten jedes Mal mit.
+Fast gerade Richtungen zieht der Analogstick außerdem ganz gerade. Mit dem Steuerkreuz ändert sich nichts.
+
+## 17. Dunkelheit als ein Shader
+Ein Shader zeichnet die Nacht und bis zu zwölf Lichter in einem Durchgang. SpriteKits eigene Lichter
+brauchen einen Durchgang je Licht. Was selbst leuchtet, liegt vor der Dunkelheit und ist darum nie versteckt.
+
+## 18. Walfänger entdecken niemanden im Licht
+Überlegt war, dass ihr Scheinwerfer die Robbe verrät. Das wäre eine weitere Regel und strenger. Er leuchtet nur.
+
+## 19. Levelauswahl statt automatisch weiter
+„Losschwimmen!“ führt zu zwei Karten. Das neueste offene Level ist vorgewählt, ein Knopfdruck genügt.
+
 ## Ideen für später
-Zu zweit spielen mit zwei Controllern · vorgelesene Texte · weitere Level · Müll einsammeln für Karlo
+Zu zweit spielen mit zwei Controllern · vorgelesene Texte · Müll einsammeln für Karlo

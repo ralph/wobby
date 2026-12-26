@@ -3,6 +3,7 @@ import WobbyCore
 
 /// Plays one run: feeds input into the world and turns what happens into pictures and sound.
 final class LevelScene: GameScene {
+    private let id: LevelID
     private var world: GameWorld
     private var pilot: AutoPilot?
     /// Everything in the sea. Stands still while the game is paused.
@@ -15,12 +16,18 @@ final class LevelScene: GameScene {
     private let trail = SKEmitterNode.bubbles(rate: 6)
     private let cameraNode = SKCameraNode()
     private let hud: HUD
+    /// Only in night levels.
+    private let darkness: Darkness?
+    private var lightRadius = 0.0
+    /// 1 right after a photo, then falling: the flash lights up everything for a moment.
+    private var flash = 0.0
     private let controls: TouchControls
     private var overlay: SKNode?
     private var newAccessories: [Accessory] = []
 
-    override init(game: GameContext) {
-        var level = Level.wayToTheParty
+    init(game: GameContext, level id: LevelID) {
+        self.id = id
+        var level = id.level
         if LaunchOptions.startX > 0 { level.start.x = LaunchOptions.startX }
         world = GameWorld(level: level, wardrobe: game.progress.wardrobe, lives: LaunchOptions.lives)
         pilot = LaunchOptions.usesAutoPilot ? AutoPilot() : nil
@@ -30,6 +37,7 @@ final class LevelScene: GameScene {
         companion = SealNode(seal: game.progress.seal.friend, width: 190)
         hud = HUD(seal: game.progress.seal)
         controls = TouchControls(input: game.input)
+        darkness = level.isNight ? Darkness() : nil
         super.init(game: game)
     }
 
@@ -62,6 +70,7 @@ final class LevelScene: GameScene {
 
         camera = cameraNode
         addChild(cameraNode)
+        if let darkness { cameraNode.addChild(darkness) }
         hud.zPosition = Layer.hud
         cameraNode.addChild(hud)
         controls.zPosition = Layer.hud
@@ -74,7 +83,10 @@ final class LevelScene: GameScene {
     override func layout() {
         hud.layout(in: safeFrame)
         controls.layout(in: safeFrame)
+        darkness?.size = size
         moveCamera(deltaTime: 100)
+        // While paused nothing else would move the lights to their new places.
+        updateLight(deltaTime: 0)
     }
 
     // MARK: Frame
@@ -95,6 +107,7 @@ final class LevelScene: GameScene {
         objects.update(world)
         moveSeals(deltaTime: deltaTime)
         moveCamera(deltaTime: deltaTime)
+        updateLight(deltaTime: deltaTime)
         hud.show(world)
         controls.isHidden = overlay != nil || !game.input.isTouchInUse
         hud.showsPauseButton = game.input.isTouchInUse
@@ -151,6 +164,21 @@ final class LevelScene: GameScene {
         objects.follow(cameraX: cameraNode.position.x)
     }
 
+    /// The seal always carries a little light. Plankton and the head lamp make it bigger.
+    private func updateLight(deltaTime: TimeInterval) {
+        guard let darkness else { return }
+        let radius = world.lightRadius(wearing: Set(game.progress.wardrobe.outfit(of: seal.seal)))
+        lightRadius += (radius - lightRadius) * min(deltaTime * 4, 1)
+        flash = max(flash - deltaTime / 2.2, 0)
+        let lights = [
+            Light(position: seal.position, radius: lightRadius),
+            Light(position: companion.position, radius: 200, strength: 0.8),
+        ] + objects.lights(in: world)
+        // Full brightness for the first half of the flash, then the night comes back.
+        let strength = world.level.darkness(at: cameraNode.position.x) * (1 - min(flash * 2, 1))
+        darkness.show(lights, strength: strength, center: cameraNode.position, surfaceY: Level.surfaceY)
+    }
+
     // MARK: Events
 
     private func show(_ event: GameEvent) {
@@ -205,6 +233,7 @@ final class LevelScene: GameScene {
             if event == .leftWater { seal.show(.happy, for: 0.9) }
         case .photo(let target):
             if case .whaler(let whaler) = target { objects.chaseAway(whaler) }
+            flash = 1
             showPhoto(of: target)
         case .finished:
             showFinish()
@@ -231,6 +260,9 @@ final class LevelScene: GameScene {
         case .camera:
             hud.announce("Eine Kamera! Knips die Walfänger!", color: Palette.sun, size: 46, picture: "camera")
             sound.play(.treasure)
+        case .plankton:
+            hud.announce("Es wird hell!", color: Palette.glow)
+            sound.play(.power)
         case .accessory(let accessory):
             // New pieces are announced by their own event.
             guard game.progress.wardrobe.owned.contains(accessory) else { break }
@@ -274,6 +306,8 @@ final class LevelScene: GameScene {
         Sound.shared.play(.camera)
         let flash = SKSpriteNode(color: .white, size: size)
         flash.zPosition = Layer.menu
+        // Eyes are used to the dark at night, and the light itself already shows the flash.
+        flash.alpha = darkness == nil ? 1 : 0.45
         flash.run(.sequence([.fadeOut(withDuration: 0.45), .removeFromParent()]))
         cameraNode.addChild(flash)
 
@@ -347,14 +381,15 @@ final class LevelScene: GameScene {
 
     private func showFinish() {
         Sound.shared.play(.win)
-        let isRecord = world.score > game.progress.bestScore
-        if isRecord { game.progress.bestScore = world.score }
+        let next = id.next.flatMap { game.progress.isOpen($0) ? nil : $0 }
+        let isRecord = world.score > game.progress.bestScores[id.rawValue] ?? -1
+        if isRecord { game.progress.bestScores[id.rawValue] = world.score }
         seal.show(.happy, for: 60)
         companion.show(.happy, for: 60)
         for index in 0..<12 {
             run(.sequence([.wait(forDuration: Double(index) * 0.25), .run { [weak self] in self?.confetti() }]))
         }
-        run(.sequence([.wait(forDuration: 1.6), .run { [weak self] in self?.showResult(isRecord: isRecord) }]))
+        run(.sequence([.wait(forDuration: 1.6), .run { [weak self] in self?.showResult(isRecord: isRecord, opened: next) }]))
     }
 
     private func confetti() {
@@ -367,32 +402,35 @@ final class LevelScene: GameScene {
         burst(.sparkle, count: 24, at: place, color: color, in: self)
     }
 
-    private func showResult(isRecord: Bool) {
+    private func showResult(isRecord: Bool, opened next: LevelID?) {
         var detail = "\(world.score) Punkte" + (isRecord ? " – neuer Rekord!" : "")
         let shells = world.shells == 1 ? "1 Muschel" : "\(world.shells) Muscheln"
         detail += "\n\(world.fish) Fische · \(shells) · \(world.chasedWhalers.count) Walfänger vertrieben"
         if !newAccessories.isEmpty {
             detail += "\nNeu: " + newAccessories.map(\.displayName).joined(separator: ", ")
         }
+        if let next { detail += "\nNeues Level: \(next.displayName)!" }
         // Three narrow buttons side by side keep the tall result card on every screen.
         let small = CGSize(width: 250, height: 88)
-        showOverlay(title: "Das Fest kann beginnen!", detail: detail, medals: world.rating, buttonsInRow: true, buttons: [
+        showOverlay(title: id.finishTitle, detail: detail, medals: world.rating, buttonsInRow: true, buttons: [
             MenuButton("Umkleide", color: Palette.sun, size: small) { [unowned self] in
                 game.present(WardrobeScene(game: game))
             },
             restartButton("Nochmal!", color: Palette.pink, size: small),
-            titleButton(size: small),
+            MenuButton("Weiter", color: Palette.deepWater, size: small) { [unowned self] in
+                game.present(LevelSelectScene(game: game))
+            },
         ])
     }
 
     private func restartButton(
         _ title: String, color: UIColor, size: CGSize = MenuButton.standardSize
     ) -> MenuButton {
-        MenuButton(title, color: color, size: size) { [unowned self] in game.present(LevelScene(game: game)) }
+        MenuButton(title, color: color, size: size) { [unowned self] in game.present(LevelScene(game: game, level: id)) }
     }
 
-    private func titleButton(size: CGSize = MenuButton.standardSize) -> MenuButton {
-        MenuButton("Zum Start", color: Palette.deepWater, size: size) { [unowned self] in game.present(TitleScene(game: game)) }
+    private func titleButton() -> MenuButton {
+        MenuButton("Zum Start", color: Palette.deepWater) { [unowned self] in game.present(TitleScene(game: game)) }
     }
 
     private func showOverlay(
@@ -413,7 +451,7 @@ final class LevelScene: GameScene {
             parts.append((label, label.frame.height + 30))
         }
         if buttonsInRow {
-            parts.append((row(of: buttons, spacing: 270), 110))
+            parts.append((.row(of: buttons, spacing: 270), 110))
         } else {
             parts += buttons.map { ($0, 104) }
         }
@@ -436,18 +474,9 @@ final class LevelScene: GameScene {
         menu.set(buttons)
     }
 
-    private func row(of nodes: [SKNode], spacing: CGFloat) -> SKNode {
-        let row = SKNode()
-        for (index, node) in nodes.enumerated() {
-            node.position.x = (CGFloat(index) - CGFloat(nodes.count - 1) / 2) * spacing
-            row.addChild(node)
-        }
-        return row
-    }
-
     /// Three medals, of which the earned ones pop up one after the other.
     private func medalRow(_ earned: Int) -> SKNode {
-        row(of: (0..<3).map { index in
+        .row(of: (0..<3).map { index in
             let medal = SKSpriteNode(art: "medal", height: 110)
             medal.isSilhouette = index >= earned
             if index < earned {
@@ -500,6 +529,8 @@ extension HazardKind {
         case .net: "Verheddert!"
         case .shark: "Huch, ein Hai!"
         case .propeller: "Vorsicht, Schraube!"
+        case .jellyfish: "Bssst, das kribbelt!"
+        case .anglerfish: "Schnapp! Ein Anglerfisch!"
         }
     }
 }

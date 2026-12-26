@@ -1,6 +1,10 @@
 import Foundation
 
-public enum FishVariant: Equatable, Sendable { case golden, striped }
+public enum FishVariant: Equatable, Sendable {
+    case golden, striped
+    /// Shines by itself, visible even in the dark.
+    case glowing
+}
 
 public enum CollectibleKind: Equatable, Sendable {
     case fish(FishVariant)
@@ -9,6 +13,8 @@ public enum CollectibleKind: Equatable, Sendable {
     case shield
     case star
     case camera
+    /// Makes the light around the seal bigger for a while.
+    case plankton
     case accessory(Accessory)
     case gift
 }
@@ -22,6 +28,7 @@ public struct Collectible: Equatable, Sendable {
 public enum HazardKind: String, Sendable {
     case plasticBag, sixPackRing, bottle, crispPacket
     case hook, net, shark, propeller
+    case jellyfish, anglerfish
 
     var damage: Int { self == .propeller ? 2 : 1 }
 }
@@ -102,6 +109,8 @@ public struct Zone: Equatable, Sendable {
     public let name: String
     public let startX: Double
     public var isKelpForest = false
+    /// How dark it is, from 0 (day) to 1 (nothing visible without light).
+    public var darkness = 0.0
 }
 
 public struct Level: Sendable {
@@ -130,6 +139,25 @@ public struct Level: Sendable {
     public var whalerCount: Int { boats.count { $0.whaler != nil } }
 
     public func zone(at x: Double) -> Int? { zones.lastIndex { $0.startX <= x } }
+
+    /// A level with darkness anywhere is a night level, with stars, lamps and lanterns.
+    public var isNight: Bool { zones.contains { $0.darkness > 0 } }
+
+    /// Fades from one zone to the next instead of switching.
+    public func darkness(at x: Double) -> Double {
+        let fade = 900.0
+        guard let index = zone(at: x) else { return zones.first?.darkness ?? 0 }
+        let previous = index > 0 ? zones[index - 1].darkness : zones[index].darkness
+        let share = min((x - zones[index].startX) / fade, 1)
+        return previous + (zones[index].darkness - previous) * share
+    }
+
+    /// Accessories lying openly in the level, where everybody can see them.
+    var openAccessories: Set<Accessory> {
+        Set(collectibles.compactMap { item in
+            if case .accessory(let accessory) = item.kind { accessory } else { nil }
+        })
+    }
 }
 
 // MARK: - Building blocks for level designers
@@ -180,6 +208,25 @@ extension Level {
     public mutating func addShark(_ x: Double, _ y: Double, distance: Double, period: Double, phase: Double = 0) {
         hazards.append(Hazard(
             kind: .shark, origin: Vec2(x, y), shape: .box(half: Vec2(88, 30)),
+            motion: .patrol(distance: distance, period: period, phase: phase), whaler: nil
+        ))
+    }
+
+    /// Bobs up and down. The tentacles count too, so the outline is taller than wide.
+    public mutating func addJellyfish(_ x: Double, _ y: Double, travel: Double = 90, period: Double = 6) {
+        hazards.append(Hazard(
+            kind: .jellyfish, origin: Vec2(x, y), shape: .box(half: Vec2(34, 46)),
+            motion: .sway(by: Vec2(16, travel), period: period, phase: (x / 800).truncatingRemainder(dividingBy: 1)),
+            whaler: nil
+        ))
+    }
+
+    /// Patrols slowly just above the sea floor. Only the body hurts, the lantern in front of it does not.
+    public mutating func addAnglerfish(
+        _ x: Double, _ y: Double = Level.seabedY + 105, distance: Double, period: Double = 14, phase: Double = 0
+    ) {
+        hazards.append(Hazard(
+            kind: .anglerfish, origin: Vec2(x, y), shape: .box(half: Vec2(62, 38)),
             motion: .patrol(distance: distance, period: period, phase: phase), whaler: nil
         ))
     }

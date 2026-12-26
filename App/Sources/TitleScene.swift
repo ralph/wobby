@@ -5,11 +5,10 @@ final class TitleScene: GameScene {
     private let background = SKSpriteNode(art: "title")
     private let logo = SKNode()
     private let subtitle = FriendlyLabel("und das Fest auf der Eisinsel", size: 34, color: Palette.cream)
-    private let bestScore = FriendlyLabel("", size: 26, color: Palette.cream)
     private let bubbles = SKEmitterNode.bubbles(rate: 5, speed: 130)
 
     private lazy var playButton: MenuButton = MenuButton("Losschwimmen!", color: Palette.pink) { [unowned self] in
-        game.present(LevelScene(game: game))
+        game.present(LevelSelectScene(game: game))
     }
     private lazy var sealButton: MenuButton = MenuButton(sealTitle, color: Palette.sea) { [unowned self] in
         game.progress.seal = game.progress.seal.friend
@@ -37,10 +36,6 @@ final class TitleScene: GameScene {
         addChild(bubbles)
         buildLogo()
         addChild(subtitle)
-        if game.progress.bestScore > 0 {
-            bestScore.string = "Rekord: \(game.progress.bestScore)"
-        }
-        addChild(bestScore)
         let buttons = [playButton, sealButton, wardrobeButton, soundButton]
         buttons.forEach(addChild)
         menu.set(buttons)
@@ -78,7 +73,6 @@ final class TitleScene: GameScene {
         for (index, button) in [playButton, sealButton, wardrobeButton, soundButton].enumerated() {
             button.position = CGPoint(x: left, y: top - 325 - CGFloat(index) * 104)
         }
-        bestScore.position = CGPoint(x: safeFrame.maxX - 130, y: top - 30)
         bubbles.position = CGPoint(x: 0, y: -size.height / 2)
         bubbles.particlePositionRange = CGVector(dx: size.width, dy: 0)
         bubbles.particleLifetime = 6

@@ -19,6 +19,7 @@ struct AccessoryFit {
         case .bow: AccessoryFit(x: 0.71, y: 0.95, width: 0.18, angle: 0.31)
         case .flowerWreath: AccessoryFit(x: 0.79, y: 0.96, width: 0.25, angle: -0.21)
         case .sailorHat: AccessoryFit(x: 0.78, y: 1.02, width: 0.20, angle: -0.07)
+        case .headlamp: AccessoryFit(x: 0.80, y: 0.90, width: 0.25, angle: -0.1)
         case .sunglasses: AccessoryFit(x: 0.79, y: 0.71, width: 0.21, angle: 0)
         case .heartGlasses: AccessoryFit(x: 0.79, y: 0.71, width: 0.21, angle: 0)
         case .pearlNecklace: AccessoryFit(x: 0.69, y: 0.57, width: 0.29, angle: -0.8)

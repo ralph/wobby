@@ -77,6 +77,11 @@ public struct GameWorld: Sendable {
         static let safeTimeAfterHit = 2.0
         static let tangledTime = 1.2
         static let starTime = 6.0
+        static let glowTime = 10.0
+        /// How far the seal's own light reaches at night, and with plankton.
+        static let lightRadius = 340.0
+        static let glowingLightRadius = 620.0
+        static let headlampFactor = 1.25
         static let restTime = 1.8
         static let photoRange = 640.0
     }
@@ -106,6 +111,7 @@ public struct GameWorld: Sendable {
     public private(set) var wardrobe: Wardrobe
 
     private var starUntil = 0.0
+    private var glowUntil = 0.0
     private var safeUntil = 0.0
     private var tangledUntil = 0.0
     private var dashUntil = 0.0
@@ -125,12 +131,26 @@ public struct GameWorld: Sendable {
     public var isRunning: Bool { phase != .gameOver && phase != .finished }
     public var isInAir: Bool { position.y > Level.surfaceY && !isGrounded }
     public var hasStar: Bool { time < starUntil }
+    /// Plankton lights up the surroundings.
+    public var isGlowing: Bool { time < glowUntil }
+
+    /// How far the seal can see in the dark.
+    public func lightRadius(wearing outfit: Set<Accessory>) -> Double {
+        (isGlowing ? Rules.glowingLightRadius : Rules.lightRadius)
+            * (outfit.contains(.headlamp) ? Rules.headlampFactor : 1)
+    }
+
     public var isSafe: Bool { time < safeUntil }
     public var isTangled: Bool { time < tangledUntil }
     public var isDashing: Bool { time < dashUntil }
 
     public func isActive(_ hazard: Hazard) -> Bool {
         hazard.whaler.map { !chasedWhalers.contains($0) } ?? true
+    }
+
+    /// False for what was collected already, and for spare cameras once there is one.
+    public func isAvailable(_ collectible: Int) -> Bool {
+        !collected.contains(collectible) && !(hasCamera && level.collectibles[collectible].kind == .camera)
     }
 
     public func isPresent(_ friend: Friend) -> Bool {
@@ -287,7 +307,7 @@ public struct GameWorld: Sendable {
 
     private mutating func collect(_ events: inout [GameEvent]) {
         for (index, item) in level.collectibles.enumerated()
-        where abs(item.position.x - position.x) < Rules.pickupRadius && !collected.contains(index) {
+        where abs(item.position.x - position.x) < Rules.pickupRadius && isAvailable(index) {
             guard item.position.distance(to: position) < Rules.pickupRadius else { continue }
             collected.insert(index)
             events.append(.collected(item.kind, at: item.position))
@@ -316,6 +336,8 @@ public struct GameWorld: Sendable {
             starUntil = time + Rules.starTime
         case .camera:
             hasCamera = true
+        case .plankton:
+            glowUntil = time + Rules.glowTime
         case .accessory(let accessory):
             find(accessory, events: &events)
         case .gift:
@@ -334,11 +356,9 @@ public struct GameWorld: Sendable {
         if wardrobe.unlock(accessory) { events.append(.accessoryFound(accessory)) }
     }
 
-    /// Holds a missing accessory, but never one that lies openly somewhere else in the level.
+    /// Holds a missing accessory, but never one that lies openly in this or another level.
     private mutating func openGift(index: Int, events: inout [GameEvent]) {
-        let onDisplay = level.collectibles.compactMap { item -> Accessory? in
-            if case .accessory(let accessory) = item.kind { accessory } else { nil }
-        }
+        let onDisplay = LevelID.allCases.reduce(level.openAccessories) { $0.union($1.level.openAccessories) }
         let missing = Accessory.allCases.filter { !wardrobe.owned.contains($0) && !onDisplay.contains($0) }
         if missing.isEmpty {
             score += Rules.giftPoints

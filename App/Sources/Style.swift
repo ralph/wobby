@@ -10,6 +10,16 @@ enum Palette {
     static let cream = UIColor(red: 1.00, green: 0.97, blue: 0.90, alpha: 1)
     static let pink = UIColor(red: 0.98, green: 0.45, blue: 0.58, alpha: 1)
     static let sun = UIColor(red: 1.00, green: 0.80, blue: 0.28, alpha: 1)
+    static let night = UIColor(red: 0.05, green: 0.08, blue: 0.25, alpha: 1)
+    static let nightLow = UIColor(red: 0.16, green: 0.24, blue: 0.48, alpha: 1)
+    static let dusk = UIColor(red: 0.42, green: 0.35, blue: 0.66, alpha: 1)
+    static let duskLow = UIColor(red: 1.00, green: 0.66, blue: 0.50, alpha: 1)
+    /// Multiplied with paintings of daylight scenery to make them nightly.
+    static let moonlight = UIColor(red: 0.38, green: 0.46, blue: 0.86, alpha: 1)
+    static let glow = UIColor(red: 0.50, green: 1.00, blue: 0.85, alpha: 1)
+    static let aurora = UIColor(red: 0.10, green: 0.85, blue: 0.35, alpha: 1)
+    static let auroraHigh = UIColor(red: 0.45, green: 0.25, blue: 0.80, alpha: 1)
+    static let lamp = UIColor(red: 1.00, green: 0.86, blue: 0.50, alpha: 1)
     static let sea = UIColor(red: 0.10, green: 0.62, blue: 0.72, alpha: 1)
 }
 
@@ -27,8 +37,23 @@ enum Layer {
     static let seal: CGFloat = 20
     static let effects: CGFloat = 40
     static let surface: CGFloat = 50
+    /// Covers the whole sea at night.
+    static let darkness: CGFloat = 60
+    /// What shines by itself and must be seen even in the dark. Leaves room for halos behind it.
+    static let shining: CGFloat = 62
     static let hud: CGFloat = 100
     static let menu: CGFloat = 200
+}
+
+extension UIColor {
+    /// What this colour looks like in light of the other one.
+    func multiplied(by other: UIColor) -> UIColor {
+        var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        var (otherRed, otherGreen, otherBlue): (CGFloat, CGFloat, CGFloat) = (0, 0, 0)
+        other.getRed(&otherRed, green: &otherGreen, blue: &otherBlue, alpha: nil)
+        return UIColor(red: red * otherRed, green: green * otherGreen, blue: blue * otherBlue, alpha: alpha)
+    }
 }
 
 extension CGPoint {
@@ -61,10 +86,13 @@ extension SKTexture {
         return texture
     }
 
+    private static func gradient(from first: UIColor, to last: UIColor) -> CGGradient? {
+        CGGradient(colorsSpace: nil, colors: [first.cgColor, last.cgColor] as CFArray, locations: nil)
+    }
+
     static func verticalGradient(_ name: String, from top: UIColor, to bottom: UIColor) -> SKTexture {
         drawn(name, size: CGSize(width: 4, height: 256)) { context in
-            let colors = [top.cgColor, bottom.cgColor] as CFArray
-            guard let gradient = CGGradient(colorsSpace: nil, colors: colors, locations: nil) else { return }
+            guard let gradient = gradient(from: top, to: bottom) else { return }
             context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
         }
     }
@@ -81,6 +109,28 @@ extension SKTexture {
         }
     }
 
+    /// Soft round light, brightest in the middle.
+    static var glow: SKTexture {
+        drawn("glow", size: CGSize(width: 128, height: 128)) { context in
+            guard let gradient = gradient(from: UIColor(white: 1, alpha: 0.9), to: UIColor(white: 1, alpha: 0)) else { return }
+            let center = CGPoint(x: 64, y: 64)
+            context.drawRadialGradient(gradient, startCenter: center, startRadius: 0, endCenter: center, endRadius: 64, options: [])
+        }
+    }
+
+    /// Light of a lamp at the top that widens and fades on its way down.
+    static var beam: SKTexture {
+        drawn("beam", size: CGSize(width: 256, height: 256)) { context in
+            context.move(to: CGPoint(x: 112, y: 0))
+            context.addLine(to: CGPoint(x: 144, y: 0))
+            context.addLine(to: CGPoint(x: 256, y: 256))
+            context.addLine(to: CGPoint(x: 0, y: 256))
+            context.clip()
+            guard let gradient = gradient(from: UIColor(white: 1, alpha: 0.6), to: UIColor(white: 1, alpha: 0)) else { return }
+            context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
+        }
+    }
+
     static var sparkle: SKTexture {
         drawn("sparkle", size: CGSize(width: 32, height: 32)) { context in
             context.setFillColor(UIColor.white.cgColor)
@@ -93,7 +143,34 @@ extension SKTexture {
     }
 }
 
+extension SKNode {
+    /// The nodes side by side, centred.
+    static func row(of nodes: [SKNode], spacing: CGFloat) -> SKNode {
+        let row = SKNode()
+        for (index, node) in nodes.enumerated() {
+            node.position.x = (CGFloat(index) - CGFloat(nodes.count - 1) / 2) * spacing
+            row.addChild(node)
+        }
+        return row
+    }
+}
+
 extension SKSpriteNode {
+    /// Light that is added to whatever lies behind it.
+    static func light(_ color: UIColor, texture: SKTexture = .glow, size: CGSize, alpha: CGFloat) -> SKSpriteNode {
+        let node = SKSpriteNode(texture: texture, size: size)
+        node.color = color
+        node.colorBlendFactor = 1
+        node.blendMode = .add
+        node.alpha = alpha
+        return node
+    }
+
+    /// Round light.
+    static func glow(_ color: UIColor, size: CGFloat, alpha: CGFloat) -> SKSpriteNode {
+        light(color, size: CGSize(width: size, height: size), alpha: alpha)
+    }
+
     /// A sprite with the given height or width. With both, it fits inside that box.
     convenience init(art name: String, height: CGFloat = .infinity, width: CGFloat = .infinity) {
         let texture = SKTexture.art(name)

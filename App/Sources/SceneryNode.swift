@@ -8,6 +8,9 @@ final class SceneryNode: SKNode {
     private var parallax: [(node: SKNode, factor: CGFloat, tileWidth: CGFloat)] = []
     private let backdrop = SKNode()
     private let nearby = NearbyNodes()
+    /// Only at night: the last daylight and, near the goal, the northern lights.
+    private var sunset: SKNode?
+    private var aurora: SKNode?
 
     private static let plants = ["kelp", "seaweed", "coralPink", "coralTube", "coralBrain", "coralFan"]
 
@@ -33,6 +36,8 @@ final class SceneryNode: SKNode {
     func follow(cameraX: CGFloat) {
         backdrop.position.x = cameraX
         nearby.follow(cameraX: cameraX)
+        show(sunset, alpha: 1 - min(max((cameraX - 1200) / 2600, 0), 1))
+        show(aurora, alpha: min(max((cameraX - level.goalX + 3200) / 1600, 0), 1))
         for layer in parallax {
             let shift = cameraX * layer.factor
             let tilesPassed = ((cameraX - shift) / layer.tileWidth).rounded(.down)
@@ -40,22 +45,84 @@ final class SceneryNode: SKNode {
         }
     }
 
+    /// Takes an invisible part of the sky out of the scene, so that it costs nothing.
+    private func show(_ sky: SKNode?, alpha: CGFloat) {
+        guard let sky else { return }
+        sky.alpha = alpha
+        if alpha > 0, sky.parent == nil { backdrop.addChild(sky) }
+        if alpha <= 0, sky.parent != nil { sky.removeFromParent() }
+    }
+
     private func addBackdrop() {
-        let surface = Level.surfaceY
-        let sky = SKSpriteNode(texture: .verticalGradient("sky", from: Palette.skyTop, to: Palette.sky))
-        sky.size = CGSize(width: 6000, height: 520)
-        sky.anchorPoint = CGPoint(x: 0.5, y: 0)
-        sky.position.y = surface
-        let highSky = SKSpriteNode(color: Palette.skyTop, size: CGSize(width: 6000, height: 2000))
-        highSky.anchorPoint = CGPoint(x: 0.5, y: 0)
-        highSky.position.y = surface + 519
+        let sky = level.isNight
+            ? addSky("skyNight", from: Palette.night, to: Palette.nightLow)
+            : addSky("sky", from: Palette.skyTop, to: Palette.sky)
+        if level.isNight { addNightSky(behind: sky) }
         let deepSand = SKSpriteNode(color: Palette.sand, size: CGSize(width: 6000, height: 2000))
         deepSand.anchorPoint = CGPoint(x: 0.5, y: 1)
         deepSand.position.y = -55
-        for node in [sky, highSky, deepSand] {
-            node.zPosition = Layer.sky
-            backdrop.addChild(node)
+        deepSand.zPosition = Layer.sky
+        backdrop.addChild(deepSand)
+        if level.isNight { deepSand.color = deepSand.color.multiplied(by: Palette.moonlight) }
+    }
+
+    /// Adds a sky that goes on in its upper colour as far as anyone can jump.
+    private func addSky(_ name: String, from top: UIColor, to bottom: UIColor) -> SKNode {
+        let sky = SKNode()
+        let low = SKSpriteNode(texture: .verticalGradient(name, from: top, to: bottom))
+        low.size = CGSize(width: 6000, height: 520)
+        low.anchorPoint = CGPoint(x: 0.5, y: 0)
+        let high = SKSpriteNode(color: top, size: CGSize(width: 6000, height: 2000))
+        high.anchorPoint = CGPoint(x: 0.5, y: 0)
+        high.position.y = 519
+        [low, high].forEach(sky.addChild)
+        sky.position.y = Level.surfaceY
+        sky.zPosition = Layer.sky
+        backdrop.addChild(sky)
+        return sky
+    }
+
+    /// Stars, moon and northern lights, and in front of them the sunset, which fades on the way.
+    private func addNightSky(behind sky: SKNode) {
+        var random = SeededRandom(seed: 3)
+        for _ in 0..<70 {
+            let size = CGFloat.random(in: 5...15, using: &random)
+            let star = SKSpriteNode(texture: .sparkle, size: CGSize(width: size, height: size))
+            star.position = CGPoint(
+                x: .random(in: -1100...1100, using: &random), y: .random(in: 70...800, using: &random)
+            )
+            let dim = SKAction.fadeAlpha(to: 0.25, duration: .random(in: 0.8...2.2, using: &random))
+            star.run(.repeatForever(.sequence([dim, .fadeAlpha(to: 1, duration: 0.9)])))
+            star.zPosition = 0.1
+            sky.addChild(star)
         }
+        let moon = SKSpriteNode(art: "moon", height: 150)
+        moon.position = CGPoint(x: 330, y: 290)
+        moon.zPosition = 0.3
+        let shine = SKSpriteNode.glow(Palette.lamp, size: 420, alpha: 0.35)
+        shine.position = moon.position
+        shine.zPosition = 0.2
+        [shine, moon].forEach(sky.addChild)
+
+        let aurora = SKNode()
+        // Two waving curtains made of narrow, tall lights. The lower one is visible even while swimming.
+        for (color, height) in [(Palette.aurora, 190.0), (Palette.auroraHigh, 400)] {
+            for step in 0..<22 {
+                let size = CGSize(width: 240, height: .random(in: 300...460, using: &random))
+                let ray = SKSpriteNode.light(color, size: size, alpha: 0.5)
+                ray.position = CGPoint(x: Double(step) * 94 - 1000, y: height + sin(Double(step) * 0.65 + height) * 55)
+                ray.run(.sequence([
+                    .wait(forDuration: Double(step) * 0.25), .bob(by: 42, duration: 2.6),
+                ]))
+                aurora.addChild(ray)
+            }
+        }
+        aurora.position.y = Level.surfaceY
+        aurora.zPosition = Layer.sky + 0.4
+        self.aurora = aurora
+        let sunset = addSky("skyDusk", from: Palette.dusk, to: Palette.duskLow)
+        sunset.zPosition = Layer.sky + 0.6
+        self.sunset = sunset
     }
 
     /// Lays mirrored pairs of the texture side by side, so that every seam matches.
@@ -68,11 +135,19 @@ final class SceneryNode: SKNode {
             tile.anchorPoint = CGPoint(x: 0.5, y: 0)
             tile.position = CGPoint(x: (CGFloat(index) + 0.5) * width, y: bottom)
             if !index.isMultiple(of: 2) { tile.xScale = -1 }
+            moonlit(tile)
             strip.addChild(tile)
         }
         strip.zPosition = z
         addChild(strip)
         parallax.append((strip, factor, width * 2))
+    }
+
+    /// Paintings show daylight. At night they need cooler colours, or every lamp would look like the sun.
+    private func moonlit(_ sprite: SKSpriteNode) {
+        guard level.isNight else { return }
+        sprite.color = Palette.moonlight
+        sprite.colorBlendFactor = 1
     }
 
     private func addDistantWater() {
@@ -93,7 +168,8 @@ final class SceneryNode: SKNode {
                     x: CGFloat(repeatIndex) * width + CGFloat(index) * 650,
                     y: Level.surfaceY + [250, 330, 200, 290][index]
                 )
-                cloud.alpha = 0.95
+                cloud.alpha = level.isNight ? 0.5 : 0.95
+                moonlit(cloud)
                 sky.addChild(cloud)
             }
         }
@@ -115,6 +191,7 @@ final class SceneryNode: SKNode {
             plant.anchorPoint = CGPoint(x: 0.5, y: 0.04)
             plant.position = CGPoint(x: x, y: Level.seabedY - Double.random(in: 15...60, using: &random))
             plant.zPosition = Layer.seabed + 1
+            moonlit(plant)
             if Bool.random(using: &random) { plant.xScale *= -1 }
             if art == "kelp" || art == "seaweed" {
                 plant.run(.sequence([
@@ -204,7 +281,7 @@ final class SceneryNode: SKNode {
     }
 
     private func addParty() {
-        let party = SKSpriteNode(art: "party", width: 760)
+        let party = SKSpriteNode(art: level.isNight ? "lanternParty" : "party", width: 760)
         party.position = CGPoint(x: level.goalX + 420, y: Level.surfaceY + 145)
         party.zPosition = Layer.things - 3
         addChild(party)

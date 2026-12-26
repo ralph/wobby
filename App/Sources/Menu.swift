@@ -64,10 +64,10 @@ final class Menu {
     private var buttons: [MenuButton] = []
     private var focused: MenuButton?
 
-    func set(_ buttons: [MenuButton]) {
+    func set(_ buttons: [MenuButton], focus first: MenuButton? = nil) {
         focused?.isFocused = false
         self.buttons = buttons
-        focused = buttons.first
+        focused = first ?? buttons.first
         focused?.isFocused = true
     }
 
