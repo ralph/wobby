@@ -162,7 +162,6 @@ public enum BoatKind: String, Sendable {
     }
 
     /// Where the propeller hangs while the ship points to the left: behind its middle and below the surface.
-    /// Only the cruise ship points to the right, further into the fjord.
     fileprivate var stern: (behind: Double, below: Double, radius: Double) {
         switch self {
         case .motorboat: (135, 70, 40)
@@ -173,7 +172,7 @@ public enum BoatKind: String, Sendable {
         case .speedboat: (155, 42, 36)
         case .fishingBoat: (150, 62, 36)
         case .excursionBoat: (165, 40, 36)
-        case .cruiseShip: (-700, 150, 64)
+        case .cruiseShip: (775, 150, 64)
         }
     }
 }
@@ -394,11 +393,11 @@ extension Level {
         // Reaches higher than any jump.
         let bottom = Level.surfaceY - 210, top = Level.topY + 100
         solids.append(Solid(
-            kind: .hull, box: Box(center: Vec2(x, (bottom + top) / 2), half: Vec2(660, (top - bottom) / 2)),
+            kind: .hull, box: Box(center: Vec2(x + 50, (bottom + top) / 2), half: Vec2(660, (top - bottom) / 2)),
             culprit: culprit
         ))
         addDroppings(
-            [(.crispPacket, x - 830), (.coffeeCup, x + 770), (.plasticBag, x + 890)], from: 230, culprit: culprit
+            [(.coffeeCup, x - 900), (.plasticBag, x - 780), (.crispPacket, x + 900)], from: 230, culprit: culprit
         )
     }
 

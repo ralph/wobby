@@ -11,6 +11,8 @@ final class LevelObjects: SKNode {
     private var friends: [(friend: Friend, node: SKNode)] = []
     private var speech: (friend: Int, line: String, bubble: SpeechBubble)?
     private var silenced: Set<Int> = []
+    /// Ice that has already been announced.
+    private var rumbling: Set<Int> = []
 
     init(level: Level) {
         self.level = level
@@ -63,6 +65,7 @@ final class LevelObjects: SKNode {
         case .accessory(let accessory):
             return glowing(SKSpriteNode(art: accessory.iconName, height: 90, width: 90))
         case .ball: return glowing(SKSpriteNode(art: "ball", height: 72))
+        case .wool(let color): return glowing(SKSpriteNode(art: color.artName, height: 84))
         }
     }
 
@@ -95,6 +98,7 @@ final class LevelObjects: SKNode {
             let sprite = SKSpriteNode(art: hazard.kind.rawValue, height: 96)
             sprite.run(.wobble(by: 0.35, duration: 1.1))
             return sprite
+        case .iceChunk: return SKSpriteNode(art: "iceChunk", height: 130)
         case .shark:
             let shark = SKSpriteNode(art: "shark", width: 260)
             shark.run(.wobble(by: 0.04, duration: 0.5))
@@ -186,6 +190,9 @@ final class LevelObjects: SKNode {
         case .tourBoat: (520, 65)
         case .ferry: (900, 120)
         case .speedboat: (330, 40)
+        case .fishingBoat: (360, 95)
+        case .excursionBoat: (400, 55)
+        case .cruiseShip: (1500, 210)
         }
         let node = SKNode()
         let hull = SKSpriteNode(art: boat.kind.rawValue, width: width)
@@ -209,6 +216,8 @@ final class LevelObjects: SKNode {
     }
 
     private func addSolid(_ solid: Solid) {
+        // Already there as part of the ship.
+        guard solid.kind != .hull else { return }
         let sprite = SKSpriteNode(texture: .art(solid.kind.rawValue))
         let half = solid.box.half
         sprite.position = CGPoint(solid.box.center)
@@ -222,6 +231,9 @@ final class LevelObjects: SKNode {
             sprite.setScale(470 / sprite.size.width)
             sprite.position.x += 45
             sprite.position.y += 84
+        case .pier:
+            sprite.setScale((half.x * 2 + 30) / sprite.size.width)
+        case .hull: break
         }
         sprite.zPosition = Layer.things
         addChild(sprite)
@@ -234,6 +246,7 @@ final class LevelObjects: SKNode {
         case .karlo: 170
         case .walfried: 330
         case .dog: 150
+        case .puffin: 150
         }
         let node = SKNode()
         let sprite = SKSpriteNode(art: friend.kind.rawValue, height: height)
@@ -262,7 +275,7 @@ final class LevelObjects: SKNode {
             case .patrol: node.xScale = abs(node.xScale) * -hazard.motion.heading(at: world.time)
             case .cruise: node.xScale = Self.turnScale(of: hazard.motion, at: world.time)
             // Those of a caught boat fade out for good.
-            case .sink: if world.isActive(hazard) { node.alpha = hazard.motion.visibility(at: world.time) }
+            case .sink, .calve: if world.isActive(hazard) { node.alpha = hazard.motion.visibility(at: world.time) }
             }
         }
         for (boat, node, beam) in boats {
@@ -272,6 +285,7 @@ final class LevelObjects: SKNode {
             node.position.x = boat.x(at: world.time)
             node.xScale = Self.turnScale(of: boat.motion, at: world.time)
         }
+        rumble(world)
         for index in world.collected {
             collectibles.removeValue(forKey: index)?.run(.sequence([
                 .group([.scale(by: 1.7, duration: 0.18), .fadeOut(withDuration: 0.18)]), .removeFromParent(),
@@ -282,6 +296,23 @@ final class LevelObjects: SKNode {
             collectibles[index] = nil
         }
         updateSpeech(world)
+    }
+
+    /// Announces falling ice nearby.
+    private func rumble(_ world: GameWorld) {
+        for (index, entry) in hazards.enumerated() where entry.hazard.kind == .iceChunk {
+            guard entry.hazard.motion.isRumbling(at: world.time) else {
+                rumbling.remove(index)
+                continue
+            }
+            guard rumbling.insert(index).inserted, abs(entry.node.position.x - world.position.x) < 700 else { continue }
+            Sound.shared.play(.rumble)
+            let crumbs = SKEmitterNode.burst(.sparkle, count: 14, color: .white)
+            crumbs.yAcceleration = -500
+            crumbs.position = entry.node.position
+            crumbs.zPosition = Layer.effects
+            addChild(crumbs)
+        }
     }
 
     /// Ships are painted pointing to the left. While one turns it looks narrow, but it never vanishes.
@@ -325,12 +356,13 @@ final class LevelObjects: SKNode {
     /// `view` is the part of the level on the screen.
     func follow(_ view: CGRect) {
         nearby.follow(cameraX: view.midX)
-        speech?.bubble.stay(between: view.minY, and: view.maxY)
+        speech?.bubble.stay(in: view)
     }
 
     /// The ship flees, takes its net and propeller along, and whoever hid from it comes out.
     func chaseAway(_ culprit: Int) {
         for (boat, node, _) in boats where boat.culprit == culprit {
+            if boat.kind == .cruiseShip { turnAround(node); continue }
             let flee = SKAction.moveBy(x: node.xScale < 0 ? 2200 : -2200, y: 0, duration: 4)
             flee.timingMode = .easeIn
             node.run(.sequence([.moveBy(x: 0, y: 30, duration: 0.12), .moveBy(x: 0, y: -30, duration: 0.12), flee, .removeFromParent()]))
@@ -344,6 +376,16 @@ final class LevelObjects: SKNode {
             rise.timingMode = .easeOut
             node.run(.group([.fadeIn(withDuration: 0.8), rise]))
         }
+    }
+
+    /// The cruise ship is too big for a quick escape. It toots, turns and leaves slowly.
+    private func turnAround(_ ship: SKNode) {
+        Sound.shared.play(.horn)
+        let turn = SKAction.scaleX(to: -1, duration: 1.1)
+        turn.timingMode = .easeInEaseOut
+        let leave = SKAction.moveBy(x: 3400, y: 0, duration: 7)
+        leave.timingMode = .easeIn
+        ship.run(.sequence([turn, leave, .removeFromParent()]))
     }
 
     /// The ball flies from the seal's nose to the dog, who catches it.
@@ -400,7 +442,25 @@ final class LevelObjects: SKNode {
         switch friend.kind {
         case .walfried: Sound.shared.play(.whale)
         case .dog: Sound.shared.play(.bark)
-        case .robbie, .tilda, .karlo: Sound.shared.play(.talk)
+        case .robbie, .tilda, .karlo, .puffin: Sound.shared.play(.talk)
+        }
+    }
+}
+
+extension WoolColor {
+    var artName: String {
+        switch self {
+        case .red: "woolRed"
+        case .white: "woolWhite"
+        case .blue: "woolBlue"
+        }
+    }
+
+    var displayName: String {
+        switch self {
+        case .red: "Rote"
+        case .white: "Weiße"
+        case .blue: "Blaue"
         }
     }
 }

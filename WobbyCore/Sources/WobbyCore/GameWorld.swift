@@ -500,8 +500,8 @@ public struct GameWorld: Sendable {
         if wool.count == WoolColor.allCases.count, isNear(.puffin) {
             wool = []
             hasDeliveredWool = true
-            events.append(.sweaterKnitted)
             find(.norwegianSweater, events: &events)
+            events.append(.sweaterKnitted)
         }
         if phase == .playing, position.x >= level.goalX {
             phase = .finished

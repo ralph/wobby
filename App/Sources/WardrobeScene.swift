@@ -12,7 +12,7 @@ final class WardrobeScene: GameScene {
     private var wornMarks: [Accessory: SKNode] = [:]
     private var sealButtons: [MenuButton] = []
 
-    private static let tileSize = CGSize(width: 116, height: 116)
+    private static let tileSize = CGSize(width: 98, height: 98)
     private static let columns = 5
 
     private lazy var backButton: MenuButton = MenuButton("Fertig", color: Palette.pink, size: CGSize(width: 240, height: 80)) {
@@ -43,17 +43,17 @@ final class WardrobeScene: GameScene {
     private func buildTiles() {
         for (index, accessory) in Accessory.allCases.enumerated() {
             let isOwned = game.progress.wardrobe.owned.contains(accessory)
-            let icon = SKSpriteNode(art: accessory.iconName, height: 84, width: 84)
+            let icon = SKSpriteNode(art: accessory.iconName, height: 72, width: 72)
             icon.isSilhouette = !isOwned
             let tile = MenuButton(
                 isOwned ? "" : "?", color: isOwned ? Palette.cream : Palette.sea, size: Self.tileSize, icon: icon
             ) { [unowned self] in select(accessory) }
             tile.accessibilityLabel = isOwned ? accessory.displayName : "Noch nicht gefunden"
             tile.position = CGPoint(
-                x: CGFloat(index % Self.columns) * 128 - 256, y: CGFloat(index / Self.columns) * -138 + 138
+                x: CGFloat(index % Self.columns) * 114 - 228, y: CGFloat(index / Self.columns) * -112 + 172
             )
             let mark = SKSpriteNode(art: "heart", height: 38)
-            mark.position = CGPoint(x: 44, y: 44)
+            mark.position = CGPoint(x: 38, y: 38)
             mark.zPosition = 3
             tile.addChild(mark)
             wornMarks[accessory] = mark

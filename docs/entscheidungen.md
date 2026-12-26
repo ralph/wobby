@@ -90,5 +90,15 @@ vorausschauen, und nichts hängt von der Bildrate ab.
 Der Hund steht über dem Wasser. Eine Blase über ihm wäre für eine tauchende Robbe nicht zu sehen,
 darum hängt sie nach unten ins Meer.
 
+## 23. Pullover biegt sich mit
+Schmuck sitzt sonst starr auf der Robbe. Der Pullover bedeckt fast den halben Körper und würde dabei abstehen.
+Er macht darum dieselbe Wellenbewegung wie das Bild der Robbe.
+
+## 24. Das Riesenschiff passt nur von unten ins Bild
+Sonst könnte man es aus der Ferne wegfotografieren und müsste nie darunter durchtauchen.
+
+## 25. Lachse sind Begleiter, keine Beute
+Sie schwimmen nur mit und haben keine Regeln. Eingesammelt werden weiter die kleinen Fische.
+
 ## Ideen für später
 Zu zweit spielen mit zwei Controllern · vorgelesene Texte · Müll einsammeln für Karlo

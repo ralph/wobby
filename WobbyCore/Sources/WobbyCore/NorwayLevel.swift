@@ -71,6 +71,8 @@ extension Level {
         zones.append(Zone(name: "Das Riesenschiff", startX: 7_500))
         add(.camera, 7_520, 560)
         addCruiseShip(8_750)
+        // Close to the surface, so that nobody misses the smug face of the ship. Then down below it.
+        addFish(from: Vec2(7_580, 700), to: Vec2(7_800, 760), count: 3)
         addFish(from: Vec2(8_150, 470), to: Vec2(9_350, 470), count: 9, arc: -90)
         add(.wool(.white), 8_750, 200)
         add(.shell, 8_350, 210)

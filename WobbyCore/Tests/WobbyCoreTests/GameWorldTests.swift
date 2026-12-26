@@ -448,7 +448,7 @@ private func hazard(_ kind: HazardKind, at position: Vec2, culprit: Int? = nil) 
         }
         var blocked = world(startingAt: 750)
         run(&blocked, seconds: 4, move: Vec2(1, 0))
-        #expect(blocked.position.x < 1_340)
+        #expect(blocked.position.x < 1_360)
         #expect(blocked.photoTarget == .nothing)
 
         var diver = world(startingAt: 480)

@@ -36,6 +36,7 @@ final class SealNode: SKNode {
             let fit = AccessoryFit.of(accessory, on: seal)
             let node = SKSpriteNode(art: accessory.artName, width: fit.width * body.size.width)
             node.zPosition = accessory.slot.layer
+            node.subdivisionLevels = body.subdivisionLevels
             addChild(node)
             return (node, fit)
         }
@@ -84,22 +85,29 @@ final class SealNode: SKNode {
         return strength * 2.2 * looseness * sin(swimPhase + x * 3.4)
     }
 
-    private func bend(by strength: Double) {
-        let bent = Self.sourcePositions.map { point in
-            SIMD2(point.x, point.y + Float(lift(at: Double(point.x), strength: strength)))
-        }
-        body.warpGeometry = SKWarpGeometryGrid(
-            columns: Self.columns, rows: 1,
-            sourcePositions: Self.sourcePositions, destinationPositions: bent
+    /// Moves each column of a picture up by a share of the picture's height.
+    private static func warp(_ lift: (Double) -> Double) -> SKWarpGeometryGrid {
+        SKWarpGeometryGrid(
+            columns: columns, rows: 1, sourcePositions: sourcePositions,
+            destinationPositions: sourcePositions.map { SIMD2($0.x, $0.y + Float(lift(Double($0.x)))) }
         )
+    }
+
+    private func bend(by strength: Double) {
         let size = body.size
+        body.warpGeometry = Self.warp { self.lift(at: $0, strength: strength) }
         for (node, fit) in accessories + (ball.map { [($0, .ball)] } ?? []) {
             let x = Double(fit.x)
+            let center = lift(at: x, strength: strength)
+            node.position = CGPoint(x: (fit.x - 0.5) * size.width, y: (fit.y - 0.5 + center) * size.height)
+            if fit.hugsBody {
+                node.warpGeometry = Self.warp { share in
+                    let along = x + (share - 0.5) * Double(fit.width)
+                    return (self.lift(at: along, strength: strength) - center) * size.height / node.size.height
+                }
+                continue
+            }
             let slope = (lift(at: x + 0.05, strength: strength) - lift(at: x - 0.05, strength: strength)) * 10
-            node.position = CGPoint(
-                x: (fit.x - 0.5) * size.width,
-                y: (fit.y - 0.5 + lift(at: x, strength: strength)) * size.height
-            )
             node.zRotation = fit.angle + atan(slope * size.height / size.width)
         }
     }
@@ -109,6 +117,7 @@ extension Slot {
     /// Glasses and hats lie on top of scarves and necklaces.
     fileprivate var layer: CGFloat {
         switch self {
+        case .body: 0.5
         case .waist, .flipper: 1
         case .neck: 2
         case .eyes: 3

@@ -8,7 +8,7 @@ Stand: 26.12.2026
 swift test --package-path WobbyCore
 ```
 
-51 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide und die Leveldaten.
+58 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide und die Leveldaten.
 Der wichtigste lässt einen Bot jedes Level durchschwimmen. Er schlägt fehl, wenn eines nicht mehr schaffbar ist.
 
 ## 2. Was bereits getestet ist
@@ -22,6 +22,8 @@ Alles im Simulator, nichts auf einem echten Gerät.
 | Nachtlevel mit Bot bis zum Laternenfest | ✅ | nur Anfang | ✅ |
 | Venedig mit Bot bis zur bunten Insel | ✅ | ✅ | ✅ |
 | Venedig von Hand | offen | offen | offen |
+| Norwegen mit Bot bis zum Fest im Dorf | ✅ | ✅ | ✅ |
+| Norwegen von Hand | offen | offen | offen |
 | Levelauswahl, auch mit geschlossenem Nachtlevel | ✅ Touch | nur Anzeige | ✅ mit simulierter Fernbedienung |
 | Umkleide | ✅ | nur Anzeige | ✅ mit simulierter Fernbedienung |
 | Pause | ✅ | offen | ✅ |
@@ -75,6 +77,14 @@ Bitte in dieser Reihenfolge. Die ersten drei Punkte konnte der Simulator nicht b
 - [ ] Klingt das Bellen nach Hund?
 - [ ] Ist die Fähre mit der großen Schraube zu schwer?
 - [ ] Findet man den Ball, und versteht man, wohin er gehört?
+
+### Norwegen
+- [ ] Läuft es flüssig, wenn Riesenschiff, Wasserfälle und Lachse zu sehen sind?
+- [ ] Versteht man, dass man unter dem Schiff durchtauchen muss?
+- [ ] Hört man das Grummeln am Gletscher rechtzeitig, auch über die Lautsprecher am iPhone?
+- [ ] Klingt das Tuten nach Schiff, und erschreckt es niemanden?
+- [ ] Findet man alle drei Wollknäuel ohne Hilfe?
+- [ ] Mit Hut, Kette und Armband über dem Pullover: Sitzt alles, bei beiden Robben?
 
 ### Alle Geräte
 - [ ] Schmuck finden, App beenden, neu starten: Schmuck, Outfit und Rekord sind noch da
