@@ -1,0 +1,39 @@
+---
+import Page from '../../layouts/Page.astro';
+import { owner } from '../../data/owner';
+---
+<Page title="Datenschutzerklärung" description="Wobby sammelt keine Daten: kein Konto, keine Werbung, kein Tracking. Der Spielstand bleibt auf deinem Gerät.">
+  <h1>Datenschutz&shy;erklärung</h1>
+  <p class="intro">Für das Spiel Wobby und diese Website. Stand: 26. Dezember 2026</p>
+
+  <div class="in-short">
+    <h2>Kurz gesagt</h2>
+    <p>Wobby hat kein Konto, keine Werbung und kein Tracking. Das Spiel schickt uns keine Daten, weder von Kindern noch von Erwachsenen.</p>
+  </div>
+
+  <h2>Verantwortlich</h2>
+  <p>{owner.name}<br />{owner.street}<br />{owner.postcode} {owner.city}<br />E-Mail: <a href={`mailto:${owner.email}`}>{owner.email}</a></p>
+
+  <h2>Was das Spiel speichert</h2>
+  <p>Wobby merkt sich, welche Level geschafft sind, deine Rekorde, den gesammelten Schmuck, was die Robben gerade tragen, welche Robbe du spielst und ob der Ton an ist. Das alles liegt nur auf deinem Gerät. Machst du ein Backup des Geräts, etwa mit iCloud, kann der Spielstand darin enthalten sein; wir haben darauf keinen Zugriff.</p>
+  <p>Löschst du das Spiel, ist auch der Spielstand auf dem Gerät weg.</p>
+
+  <h2>Was das Spiel nicht tut</h2>
+  <p>Wobby baut selbst keine Verbindung ins Internet auf und läuft auch ohne. Es fragt nicht nach Namen, Alter, Standort, Kontakten oder Fotos. Die Kamera im Spiel ist nur gemalt: Sie benutzt nicht die Kamera deines Geräts. Es stecken keine Programmteile anderer Firmen für Werbung oder Analyse darin.</p>
+  <p>Unter „Für Eltern“ führt ein Knopf zu dieser Seite. Erst wenn du ihn antippst, öffnet sich der Browser.</p>
+
+  <h2>App Store und TestFlight</h2>
+  <p>Den Download wickelt Apple ab. Dafür gilt die Datenschutzrichtlinie von Apple. Hast du auf deinem Gerät erlaubt, Analysen mit App-Entwicklern zu teilen, zeigt Apple uns Absturzberichte und zusammengefasste Zahlen, etwa zu Downloads. Testest du eine Vorabversion mit TestFlight, sehen wir außerdem, was Apple dort übermittelt, zum Beispiel Rückmeldungen, die du uns schickst.</p>
+
+  <h2>Diese Website</h2>
+  <p>Diese Website liegt bei GitHub Pages, einem Dienst der GitHub, Inc., USA. Wenn du eine Seite aufrufst, verarbeitet GitHub deine IP-Adresse und die Anfrage in seinen Server-Logs, um die Seite auszuliefern und den Dienst abzusichern. Wir haben ein berechtigtes Interesse an einer zuverlässigen Website (Art. 6 Abs. 1 lit. f DSGVO). GitHub ist unter dem EU-US Data Privacy Framework zertifiziert. Die Website setzt keine Cookies, nutzt keine Analyse und lädt nichts von anderen Servern; auch die Schriften kommen von ihr selbst.</p>
+
+  <h2>Wenn du uns schreibst</h2>
+  <p>Schreibst du uns eine E-Mail, nutzen wir deine Adresse und Nachricht nur, um dir zu antworten, und löschen sie, wenn die Sache erledigt ist, außer das Gesetz verlangt, sie aufzubewahren (Art. 6 Abs. 1 lit. b und f DSGVO).</p>
+
+  <h2>Deine Rechte</h2>
+  <p>Da das Spiel uns keine Daten schickt, haben wir daraus nichts über dich, worüber wir Auskunft geben, was wir berichtigen oder löschen könnten. Für E-Mails an uns hast du diese Rechte wie üblich. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>
+
+  <h2>Änderungen</h2>
+  <p>Ändert sich, was das Spiel oder diese Website mit Daten tun, aktualisieren wir diese Seite.</p>
+</Page>

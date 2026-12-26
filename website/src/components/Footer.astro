@@ -1,0 +1,17 @@
+---
+import { owner } from '../data/owner';
+import { routes } from '../data/site';
+import MadeBy from './MadeBy.astro';
+---
+<footer class="bg-night px-6 pt-10 pb-12 text-center text-[15px] text-foam">
+  <nav class="flex flex-wrap justify-center gap-x-6 gap-y-2 [&_a]:text-foam [&_a:hover]:text-white" aria-label="Fußzeile">
+    <a href={routes.home}>Startseite</a>
+    <a href={routes.support}>Support</a>
+    <a href={routes.privacy}>Datenschutz</a>
+    <a href={routes.legal}>Impressum</a>
+  </nav>
+  <MadeBy lang="de" class="mt-5" />
+  <p class="mx-auto mt-3 max-w-[720px] text-[13px] text-foam/75">
+    © {owner.copyrightYear} {owner.name}. Apple, das Apple Logo, iPhone und iPad sind Marken der Apple Inc., die in den USA und weiteren Ländern eingetragen sind. App Store ist eine Dienstleistungsmarke der Apple Inc.
+  </p>
+</footer>

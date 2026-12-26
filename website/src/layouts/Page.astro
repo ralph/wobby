@@ -1,0 +1,16 @@
+---
+// Support, privacy and legal pages: calm sky, the text, the footer.
+import Base from './Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+---
+<Base title={`${title} · Wobby`} description={description}>
+  <div class="page">
+    <header><Nav /></header>
+    <main id="main" class="prose"><slot /></main>
+  </div>
+  <Footer />
+</Base>

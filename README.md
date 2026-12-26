@@ -32,6 +32,7 @@ unter `settings: base:` mit `DEVELOPMENT_TEAM: <deine Team-ID>`.
 - `WobbyCore`: alle Spielregeln und das Level, ohne Grafik. Tests: `swift test --package-path WobbyCore`
 - `App/Sources`: Darstellung mit SpriteKit, Eingabe, Ton
 - `App/Tools`: `make_art.sh` baut aus den Bildern in `Art/` den Grafikkatalog, `make_audio.py` berechnet alle Töne
+- `website`: https://wobby.saltybytes.de, siehe `website/README.md`
 
 ## Abkürzungen zum Testen
 Startargumente, nur in Debug-Builds (Xcode: *Edit Scheme → Run → Arguments*):

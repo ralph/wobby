@@ -1,0 +1,20 @@
+---
+import Page from '../../layouts/Page.astro';
+import { owner } from '../../data/owner';
+---
+<Page title="Impressum" description="Impressum von Wobby, Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG).">
+  <h1>Impressum</h1>
+  <p class="intro">Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)</p>
+
+  <h2>Anbieter</h2>
+  <p>{owner.name}<br />{owner.street}<br />{owner.postcode} {owner.city}<br />{owner.country}</p>
+
+  <h2>Kontakt</h2>
+  <p>E-Mail: <a href={`mailto:${owner.email}`}>{owner.email}</a></p>
+
+  <h2>Inhaltlich verantwortlich</h2>
+  <p>Nach § 18 Abs. 2 MStV: {owner.name}, Anschrift wie oben.</p>
+
+  <h2>Verbraucherstreitbeilegung</h2>
+  <p>Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>
+</Page>
