@@ -26,6 +26,10 @@ seal(){ # normal ouch happy name
   for m in "" _ouch _happy; do magick $T/s$m.png -crop $box +repage -resize 860x -strip PNG32:$T/$n$m.png; put $T/$n$m.png $n$m $SPR png; done
   # Head only, for the lives counter
   magick \( -size 200x200 xc:none -fill '#8fdcea' -draw 'circle 100,100 100,6' \) \( $T/s.png -crop $box +repage -gravity NorthEast -crop 40%x72%+0+0 +repage -resize 190x \) -gravity center -geometry -4+14 -composite \( -size 200x200 xc:black -fill white -draw 'circle 100,100 100,6' \) -alpha off -compose CopyOpacity -composite -compose Over -fill none -stroke '#172b54' -strokewidth 9 -draw 'circle 100,100 100,8' -strip PNG32:$T/${n}_face.png; put $T/${n}_face.png ${n}_face $SPR png; }
+bridge(){ # name colour light: adds the part of the glasses that rests on the nose
+  local f=$SPR/$1.imageset/$1.png; local w=$(magick identify -format %w $f); local e=$(((w-12)*4))
+  local bow="M $((e-100)),190 C $((e-10)),75 $((e+100)),70 $((e+140)),185"
+  magick -size $((w*4+400))x800 xc:none -fill none -draw "stroke-linecap round stroke #050e28 stroke-width 100 path '$bow'" -draw "stroke-linecap round stroke $2 stroke-width 54 path '$bow'" -draw "stroke-linecap round stroke $3 stroke-width 12 path 'M $((e+20)),104 C $((e+55)),95 $((e+85)),105 $((e+105)),135'" -resize 25% $f -composite -trim +repage -strip PNG32:$T/$1.png; put $T/$1.png $1 $SPR png; }
 seal $A/wobby.webp $A/wobby_ouch.webp $A/wobby_happy.webp wobby
 seal $A/marieke.webp $A/marieke_ouch.webp $A/marieke_happy.webp marieke
 sprite $A/robbie.webp robbie 560; sprite $A/tilda.webp tilda 700; sprite $A/karlo.webp karlo 480
@@ -59,6 +63,7 @@ sheet $A/clouds.webp 2 2 520 cloud0 cloud1 cloud2 cloud3
 sheet $A/items.webp 3 2 260 fishGolden fishStriped shell camera heart star
 sheet $A/items2.webp 3 2 360 gift giftOpen _ lifeRing medal flag
 sheet $A/accessories.webp 4 3 360 acc_crown acc_sunglasses acc_pearlNecklace acc_shellNecklace icon_rainbowBracelet icon_tutu acc_bow acc_flowerWreath icon_scarf acc_heartGlasses acc_sailorHat icon_sparkleBracelet
+bridge acc_sunglasses '#f58fb4' '#ffd0e0'; bridge acc_heartGlasses '#f55d73' '#ffb3bd'
 sheet $A/worn.webp 4 1 360 _ _ acc_rainbowBracelet acc_sparkleBracelet
 magick $A/worn.webp -crop 335x1024+0+0 +repage $T/w1.png; sprite $T/w1.png acc_tutu 420
 magick $A/worn.webp -crop 425x1024+335+0 +repage $T/w2.png; sprite $T/w2.png acc_scarf 420
