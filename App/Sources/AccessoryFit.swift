@@ -32,9 +32,10 @@ struct AccessoryFit {
         case .gondolierHat: AccessoryFit(x: 0.77, y: 0.99, width: 0.30, angle: -0.07)
         case .sunglasses, .heartGlasses: AccessoryFit(x: 0.798, y: 0.722, width: 0.262, angle: 0)
         case .carnivalMask: AccessoryFit(x: 0.75, y: 0.746, width: 0.35, angle: 0)
-        case .pearlNecklace: AccessoryFit(x: 0.69, y: 0.57, width: 0.29, angle: -0.8)
-        case .shellNecklace: AccessoryFit(x: 0.69, y: 0.56, width: 0.30, angle: -0.8)
-        case .scarf: AccessoryFit(x: 0.67, y: 0.58, width: 0.18, angle: 0.7)
+        // Around the neck, from the nape down to the throat.
+        case .pearlNecklace: AccessoryFit(x: 0.695, y: 0.575, width: 0.31, angle: -0.95)
+        case .shellNecklace: AccessoryFit(x: 0.695, y: 0.575, width: 0.32, angle: -0.95)
+        case .scarf: AccessoryFit(x: 0.695, y: 0.583, width: 0.192, angle: 0.5)
         case .rainbowBracelet: AccessoryFit(x: 0.59, y: 0.29, width: 0.06, angle: 1.01)
         case .sparkleBracelet: AccessoryFit(x: 0.59, y: 0.29, width: 0.06, angle: 1.01)
         case .tutu: AccessoryFit(x: 0.34, y: 0.48, width: 0.14, angle: 0.07)
