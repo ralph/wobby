@@ -70,12 +70,31 @@ extension CGPoint {
 
 extension SKTexture {
     private static var cache: [String: SKTexture] = [:]
-    private static let sprites = SKTextureAtlas(named: "Sprites")
+    private static var loadedSprites: SKTextureAtlas?
     private static let spriteNames = Set(sprites.textureNames)
 
-    /// Loads all sprites in the background, so that starting a level does not stutter.
+    /// Opening the atlas unpacks all of its pictures at once and blocks whoever does it. Normally
+    /// `preloadSprites` was faster.
+    private static var sprites: SKTextureAtlas {
+        if let loadedSprites { return loadedSprites }
+        let atlas = SKTextureAtlas(named: "Sprites")
+        loadedSprites = atlas
+        return atlas
+    }
+
+    /// Loads all sprites in the background, so that neither the start of the app nor that of a level stutters.
     static func preloadSprites() {
-        sprites.preload { @Sendable in }
+        guard loadedSprites == nil else { return }
+        Task {
+            let atlas = await openSprites()
+            // Somebody may have needed a sprite in the meantime.
+            if loadedSprites == nil { loadedSprites = atlas }
+        }
+    }
+
+    /// Not `preloadTextureAtlasesNamed`: that one unpacks everything twice and needs 150 MB more for a moment.
+    @concurrent private nonisolated static func openSprites() async -> sending SKTextureAtlas {
+        SKTextureAtlas(named: "Sprites")
     }
 
     static func preload(_ names: [String]) {
@@ -84,7 +103,16 @@ extension SKTexture {
 
     static func art(_ name: String) -> SKTexture {
         if let texture = cache[name] { return texture }
-        let texture = spriteNames.contains(name) ? sprites.textureNamed(name) : SKTexture(imageNamed: name)
+        guard spriteNames.contains(name) else { return picture(name) }
+        let texture = sprites.textureNamed(name)
+        cache[name] = texture
+        return texture
+    }
+
+    /// A big picture that is not one of the sprites and does not have to wait for them.
+    static func picture(_ name: String) -> SKTexture {
+        if let texture = cache[name] { return texture }
+        let texture = SKTexture(imageNamed: name)
         cache[name] = texture
         return texture
     }
