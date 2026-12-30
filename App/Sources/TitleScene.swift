@@ -2,7 +2,7 @@ import SpriteKit
 import WobbyCore
 
 final class TitleScene: GameScene {
-    private let background = SKSpriteNode(art: "title")
+    private let background = SKSpriteNode(texture: .picture("title"))
     private let logo = SKNode()
     private let subtitle = FriendlyLabel("und das Fest auf der Eisinsel", size: 34, color: Palette.cream)
     private let bubbles = SKEmitterNode.bubbles(rate: 5, speed: 130)
@@ -64,7 +64,7 @@ final class TitleScene: GameScene {
     }
 
     override func layout() {
-        let art = SKTexture.art("title")
+        let art = SKTexture.picture("title")
         let width = art.size().width * coveringScale(for: art)
         background.setScale(coveringScale(for: art))
         // The seals sit right of the middle: on narrow screens the picture slides so that both stay visible.
