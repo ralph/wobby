@@ -34,7 +34,12 @@ public struct AutoPilot: Sendable {
                 && item.position.x < world.position.x + 1500
                 && world.isAvailable(index)
         }
-        let rated = Self.moves.map { (move: $0, value: rate($0, in: world, treasures: treasures)) }
+        let corals = world.level.corals.enumerated().filter { index, coral in
+            abs(coral.x - world.position.x - 600) < 900 && !world.revivedCorals.contains(index)
+        }
+        let rated = Self.moves.map {
+            (move: $0, value: rate($0, in: world, treasures: treasures, corals: corals))
+        }
         plan = rated.max { $0.value < $1.value }?.move ?? PlayerInput(move: Vec2(1, 0))
         if world.photoTarget != .nothing { plan.photo = true }
         return plan
@@ -49,7 +54,8 @@ public struct AutoPilot: Sendable {
     }()
 
     private func rate(
-        _ move: PlayerInput, in world: GameWorld, treasures: [(offset: Int, element: Collectible)]
+        _ move: PlayerInput, in world: GameWorld, treasures: [(offset: Int, element: Collectible)],
+        corals: [(offset: Int, element: Vec2)]
     ) -> Double {
         var future = world
         var input = move
@@ -67,13 +73,17 @@ public struct AutoPilot: Sendable {
         let loot = Double(future.collected.count - world.collected.count) * 300
             + (future.hasCamera && !world.hasCamera ? 1500 : 0) + (future.hasBall && !world.hasBall ? 1500 : 0)
             + Double(future.wool.count - world.wool.count) * 1500
-        let distance = treasures.lazy
+            + Double(future.revivedCorals.count - world.revivedCorals.count) * 300
+        let coralDistances = corals
+            .filter { !future.revivedCorals.contains($0.offset) }
+            .map { max($0.element.distance(to: future.position) - GameWorld.Rules.coralRange, 0) }
+        let treasureDistances = treasures
             .filter { !future.collected.contains($0.offset) }
             .map { treasure in
                 // Key things are worth a longer way.
                 treasure.element.position.distance(to: future.position) - (treasure.element.kind.isKey ? 800 : 0)
             }
-            .min()
+        let distance = (coralDistances + treasureDistances).min()
         // With no treasure in sight only the way forward counts.
         let pull = distance.map { progress * 0.2 - $0 } ?? progress
         return pull + loot - hits * 2000 - (move.dash ? 60 : 0)

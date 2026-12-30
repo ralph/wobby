@@ -35,7 +35,7 @@ extension Level {
     }
 
     private mutating func addSalmonRun() {
-        zones.append(Zone(name: "Lachsschwarm", startX: 2_500, hasSalmon: true))
+        zones.append(Zone(name: "Lachsschwarm", startX: 2_500, escort: .salmon))
         addFish(from: Vec2(2_620, 700), to: Vec2(3_000, 700), count: 5, arc: 280)
         add(.shell, 2_820, 200)
         addFriend(.tilda, 3_200, 560, says: "Lachse finden immer nach Hause. Sie riechen ihren Fluss. Ich rieche nur Fisch.")
@@ -118,7 +118,7 @@ extension Level {
 
     private mutating func addSalmonStream() {
         addCheckpoint(14_720, robbieSays: "Der Lachsstrom! Häng dich dran, die Lachse kennen den Weg!")
-        zones.append(Zone(name: "Lachsstrom", startX: 14_870, hasSalmon: true))
+        zones.append(Zone(name: "Lachsstrom", startX: 14_870, escort: .salmon))
         addStream(15_800, 560, halfWidth: 850)
         add(.star, 14_980, 560)
         for index in 0..<3 {

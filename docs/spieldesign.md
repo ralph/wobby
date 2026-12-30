@@ -1,6 +1,6 @@
 # Wobby – Spieldesign
 
-Stand: 26.12.2026 · Umfang: vier Level, iPhone, iPad und Apple TV
+Stand: 26.12.2026 · Umfang: fünf Level, iPhone, iPad und Apple TV
 
 ## Idee in einem Satz
 
@@ -20,6 +20,10 @@ Leitplanken: süß, lustig, **einfach**. Niemand stirbt, niemand blutet. Wer Pec
 | **Karlo** | Krabbe | Motzt über Müll, räumt ihn trotzdem weg |
 | **Walfried** | Buckelwal | Bedankt sich, wenn der Walfänger vertrieben ist |
 | **Der Papageitaucher** | Wohnt am Fjord | Strickt für sein Leben gern, braucht dafür aber Wolle in drei Farben |
+| **Die Seekuh** | Wohnt in der Seegraswiese | Macht alles sehr, sehr langsam. Wünscht sich das Riff wieder bunt |
+| **Die Clownfische** | Wohnen in der Anemone | Erschrecken sich vor allem und verstecken sich, sobald jemand kommt |
+| **Der Putzerhai** | Steht an der Putzerstation | Lässt sich gerade die Zähne putzen und spricht mit offenem Mund |
+| **Der Walhai** | Nimmt die Robbe ein Stück mit | Riesig, gepunktet, lieb |
 | **Der Hund** | Fährt in Venedig Fähre | Klein, beige-gelb, neugierig. Hält Robben für Hunde und vermisst seinen Ball |
 
 Man wählt Wobby oder Marieke. Die andere schwimmt als Begleiterin mit; sie kann nicht getroffen werden.
@@ -55,6 +59,8 @@ Mit Schwung nach oben springt die Robbe aus dem Wasser – das ist der „Jump�
 | Leuchtplankton | macht das Licht um die Robbe 10 Sekunden lang größer |
 | Ball | gehört dem Hund. Die Robbe balanciert ihn auf der Nase und bringt ihn zurück: 300 Punkte |
 | Wollknäuel | Rot, weiß und blau. Hat der Papageitaucher alle drei, strickt er den Norwegerpullover |
+| Perle | 100 Punkte. Liegt in einer Riesenmuschel, die langsam auf und zu geht |
+| Blasse Koralle | 20 Punkte. Bekommt ihre Farbe zurück, wenn die Robbe nah vorbeischwimmt |
 | Schmuck / Wunschpaket | neues Teil für die Umkleide |
 
 | Gefahr | Schaden |
@@ -65,6 +71,8 @@ Mit Schwung nach oben springt die Robbe aus dem Wasser – das ist der „Jump�
 | Angelhaken | 1 Herz |
 | Netz | 1 Herz, kurz verheddert (langsamer) |
 | Hai | 1 Herz, schwimmt feste Bahnen und verfolgt nicht |
+| Hammerhai | 1 Herz. Erst guckt er (mit „!“ und Ton), dann saust er los und schwimmt müde zurück |
+| Anker | 1 Herz. Erst rasselt die Kette und es sprudelt, dann fällt er in die Korallen |
 | Leuchtqualle | 1 Herz, schwebt auf und ab |
 | Anglerfisch | 1 Herz, zieht langsam seine Bahn über dem Meeresgrund. Seine Laterne ist harmlos |
 | Schiffsschraube | 2 Herzen, kündigt sich mit Blasen an. Fahrende Schiffe ziehen sie hinter sich her |
@@ -143,10 +151,37 @@ Oben gibt es viel zu entdecken, dafür fahren dort Schiffe. Unten ist es sichere
 zeigte Wohlstand. Auf dem Festland reicht wohl nur ein Gletscher bis ans Meer, der Øksfjordjøkelen im Norden.
 Das Muster mit den Punkten heißt wirklich „Läuse“, die Jacke dazu Lusekofte.
 
+## Level 5: „G’day, Great Barrier Reef!“
+
+Öffnet sich nach Norwegen.
+
+**Neu**
+- **Das Riff wird wieder bunt.** Die Korallen sind ausgeblichen. Schwimmt die Robbe nah vorbei, macht es Plopp, und
+  sie haben ihre Farbe wieder. Oben zählt eine kleine Koralle mit. Sind genug bunt (gut zwei Drittel), schenkt die
+  Seekuh beim Fest die Meerjungfrauenflosse. Fehlen welche, versucht man es beim nächsten Mal.
+- **Kein Hai ist wie der andere:** Riffhaie ziehen Bahnen, Hammerhaie sausen, der Putzerhai hält still, der Walhai
+  nimmt einen mit.
+- **Ausflugsboote** werfen ihren Anker in die Korallen. Nach dem Foto ziehen sie ihn ein und machen an einer Boje fest.
+- **Riesenmuscheln** gehen auf und zu. Nur aus offenen bekommt man etwas heraus.
+
+1. **Strandlagune** – die ersten blassen Korallen, eine Hütte am Strand. Hier liegt die Kamera.
+2. **Korallengarten** – Clownfische, die erste Perle, über dem Felsen die Taucherbrille.
+3. **Ankerbucht** – zwei Boote mit Anker, in einer Muschel ein Wunschpaket.
+4. **Putzerstation** – ein Hai beim Zahnarzt. Zwei andere schwimmen herum und warten nicht.
+5. **Seegraswiese** – die Seekuh, dazu Tilda. Ihre Ururenkel schwimmen ein Stück mit.
+6. **Hai-Kante** – zwei Hammerhaie, dazwischen die Haiflosse.
+7. **Ritt mit dem Walhai** – die schnelle Strecke, darunter Korallen.
+8. **Korallenfest** – Abenddämmerung, rosa Kügelchen steigen auf wie Schnee, der nach oben fällt.
+
+**Was daran stimmt**: Korallen bleichen aus, wenn das Wasser zu warm wird, und können sich erholen. In Wirklichkeit
+dauert das Jahre. Einmal im Jahr geben viele Korallen in denselben Nächten ihre Eier und Spermien ab, in kleinen
+rosa Bündeln. An Putzerstationen halten Haie wirklich still. Echte Anker beschädigen Korallen, darum gibt es am
+Riff feste Bojen. Schwimmende Seekühe grasen in Australien auf Seegraswiesen und heißen dort Dugongs.
+
 ## Umkleide
 
-Plätze: Kopf, Augen, Hals, Körper, Flosse, Hüfte. Pro Platz ein Teil, beide Robben teilen sich die Sammlung,
-jede merkt sich ihr eigenes Outfit. Sieben Teile liegen offen in den Leveln, eines strickt der Papageitaucher, der Rest steckt in Wunschpaketen.
+Plätze: Kopf, Augen, Hals, Körper, Rücken, Flosse, Hüfte. Pro Platz ein Teil, beide Robben teilen sich die Sammlung,
+jede merkt sich ihr eigenes Outfit. Neun Teile liegen offen in den Leveln, eines strickt der Papageitaucher, eines schenkt die Seekuh, der Rest steckt in Wunschpaketen.
 Ein Wunschpaket enthält immer ein Teil, das noch fehlt; ist alles da, gibt es Punkte.
 
 ## Spielstand

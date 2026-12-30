@@ -13,7 +13,7 @@ final class LevelSelectScene: GameScene {
     private static let cardSpacing = CGSize(width: cardSize.width + 50, height: cardSize.height * 1.09)
 
     private lazy var backButton: MenuButton = MenuButton(
-        "Zurück", color: Palette.deepWater, size: CGSize(width: 240, height: 76)
+        "Zurück", color: Palette.deepWater, size: CGSize(width: 200, height: 76)
     ) { [unowned self] in goBack() }
 
     override func didMove(to view: SKView) {
@@ -49,6 +49,7 @@ final class LevelSelectScene: GameScene {
         }
         let name = FriendlyLabel(id.displayName, size: 36)
         name.position.y = -134
+        name.setScale(min(1, (Self.cardSize.width - 50) / name.frame.width))
         content.addChild(name)
         let record = game.progress.bestScores[id.rawValue]
         let note = isOpen ? record.map { "Rekord: \($0)" } ?? "Neu!" : "Noch geschlossen"
@@ -75,8 +76,8 @@ final class LevelSelectScene: GameScene {
     override func layout() {
         water.setScale(coveringScale(for: .art("bg_far")))
         heading.position = CGPoint(x: 0, y: safeFrame.maxY - 40)
-        backButton.position = CGPoint(x: 0, y: max(-268, safeFrame.minY + 45))
-        hint.position = CGPoint(x: 0, y: backButton.position.y + 72)
+        backButton.position = CGPoint(x: safeFrame.minX + 100, y: heading.position.y)
+        hint.position = CGPoint(x: 0, y: safeFrame.minY + 22)
         // The cards take the room between heading and hint, even when the focused one grows.
         let top = heading.position.y - 38
         let bottom = hint.position.y + 22
@@ -96,8 +97,10 @@ final class LevelSelectScene: GameScene {
         let rows = scale(2) > scale(1) ? 2 : 1
         let columns = columns(rows)
         for (index, card) in cards.enumerated() {
+            // The last row may be shorter. It sits in the middle too.
+            let cardsInRow = min(cards.count - index / columns * columns, columns)
             card.position = CGPoint(
-                x: (CGFloat(index % columns) - CGFloat(columns - 1) / 2) * Self.cardSpacing.width,
+                x: (CGFloat(index % columns) - CGFloat(cardsInRow - 1) / 2) * Self.cardSpacing.width,
                 y: (CGFloat(rows - 1) / 2 - CGFloat(index / columns)) * Self.cardSpacing.height
             )
         }

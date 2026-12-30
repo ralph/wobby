@@ -11,7 +11,9 @@ struct PlaceLook {
     var party = "party"
 
     /// How much higher than the seal the camera looks. A city or mountains above the water are worth it.
-    var cameraLift: CGFloat { skyline == nil ? 40 : 130 }
+    var cameraLift: CGFloat = 40
+    /// The sun sets near the goal, and the corals send their eggs up like pink snow.
+    var endsAtDusk = false
 
     /// Big pictures that are not part of the sprites.
     var backgrounds: [String] { [water] + (skyline.map { [$0.0, $0.1] } ?? []) }
@@ -24,7 +26,7 @@ struct PlaceLook {
             plants: [
                 "seagrass", "sponges", "seagrass", "seaweed", "amphora", "ruin", "lion", "anemonePot", "lostMask", "arch",
             ],
-            party: "islandVenice"
+            party: "islandVenice", cameraLift: 130
         )
         case .fjord: PlaceLook(
             sky: ("skyFjord", Palette.coolHaze), water: "bg_fjord", skyline: ("fjordA", "fjordB"),
@@ -32,7 +34,15 @@ struct PlaceLook {
                 "kelp", "bladderwrack", "coldCoral", "starfishRock", "kelp", "bladderwrack", "mussels", "troll",
                 "dragonShip", "anchor", "rowboat",
             ],
-            party: "villageNorway"
+            party: "villageNorway", cameraLift: 130
+        )
+        case .reef: PlaceLook(
+            water: "bg_reef", skyline: ("reefCoastA", "reefCoastB"),
+            plants: [
+                "seagrass", "starfishStone", "barrelSponge", "seagrass", "urchins", "seaCucumber", "gardenEels",
+                "boulder", "seaweed", "messageBottle",
+            ],
+            party: "reefParty", endsAtDusk: true
         )
         }
     }
@@ -49,6 +59,7 @@ final class SceneryNode: SKNode {
     /// Only at night: the last daylight and, near the goal, the northern lights.
     private var sunset: SKNode?
     private var aurora: SKNode?
+    private var dusk: SKNode?
 
     init(level: Level) {
         self.level = level
@@ -66,6 +77,7 @@ final class SceneryNode: SKNode {
         addCurrents()
         addGlacier()
         addParty()
+        if look.endsAtDusk { addCoralSpawning() }
     }
 
     @available(*, unavailable)
@@ -77,6 +89,7 @@ final class SceneryNode: SKNode {
         nearby.follow(cameraX: cameraX)
         show(sunset, alpha: 1 - min(max((cameraX - 1200) / 2600, 0), 1))
         show(aurora, alpha: min(max((cameraX - level.goalX + 3200) / 1600, 0), 1))
+        show(dusk, alpha: min(max((cameraX - level.goalX + 2600) / 1700, 0), 1))
         for layer in parallax {
             let shift = cameraX * layer.factor
             let tilesPassed = ((cameraX - shift) / layer.tileWidth).rounded(.down)
@@ -99,6 +112,7 @@ final class SceneryNode: SKNode {
             addSky(look.sky.name, from: Palette.skyTop, to: look.sky.low)
         }
         if level.isNight { addNightSky(behind: sky) }
+        if look.endsAtDusk { addDusk() }
         let deepSand = SKSpriteNode(color: Palette.sand, size: CGSize(width: 6000, height: 2000))
         deepSand.anchorPoint = CGPoint(x: 0.5, y: 1)
         deepSand.position.y = -55
@@ -121,6 +135,40 @@ final class SceneryNode: SKNode {
         sky.zPosition = Layer.sky
         backdrop.addChild(sky)
         return sky
+    }
+
+    /// An evening sky, and below the surface its warm light.
+    private func addDusk() {
+        let evening = addSky("skyDusk", from: Palette.dusk, to: Palette.duskLow)
+        evening.zPosition = Layer.sky + 0.6
+        let light = SKSpriteNode(texture: .verticalGradient("duskWater", from: Palette.duskWater, to: Palette.duskWaterLow))
+        // Multiplied, because covering the turquoise with its opposite would only make it grey.
+        light.blendMode = .multiplyAlpha
+        light.size = CGSize(width: 6000, height: Level.surfaceY + 100)
+        light.anchorPoint = CGPoint(x: 0.5, y: 1)
+        light.zPosition = Layer.water + 1 - evening.zPosition
+        evening.addChild(light)
+        dusk = evening
+    }
+
+    /// Once a year the whole reef lets its eggs rise in one night.
+    private func addCoralSpawning() {
+        let eggs = SKEmitterNode()
+        eggs.particleTexture = .coralEgg
+        eggs.particleBirthRate = 34
+        eggs.particleLifetime = 13
+        eggs.particlePositionRange = CGVector(dx: 1900, dy: 40)
+        eggs.emissionAngle = .pi / 2
+        eggs.emissionAngleRange = 0.5
+        eggs.particleSpeed = 55
+        eggs.particleSpeedRange = 25
+        eggs.particleScale = 0.6
+        eggs.particleScaleRange = 0.5
+        eggs.particleAlphaSequence = SKKeyframeSequence(keyframeValues: [0, 1, 1, 0], times: [0, 0.08, 0.85, 1])
+        eggs.position = CGPoint(x: level.goalX - 50, y: Level.seabedY + 30)
+        eggs.zPosition = Layer.companion - 1
+        eggs.advanceSimulationTime(13)
+        nearby.add(eggs)
     }
 
     /// Stars, moon and northern lights, and in front of them the sunset, which fades on the way.
@@ -238,8 +286,8 @@ final class SceneryNode: SKNode {
         var x = 120.0
         while x < level.length {
             let name = look.plants[Int.random(in: 0..<look.plants.count, using: &random)]
-            let isKelpForest = level.has(\.isKelpForest, at: x)
-            let art = isKelpForest && Bool.random(using: &random) ? "kelp" : name
+            let thicket = level.feature(\.thicket, at: x)
+            let art = if let thicket, Bool.random(using: &random) { thicket.rawValue } else { name }
             let height = Double.random(in: art == "kelp" ? 200...360 : 90...170, using: &random)
             let plant = SKSpriteNode(art: art, height: height)
             plant.anchorPoint = CGPoint(x: 0.5, y: 0.04)
@@ -254,7 +302,7 @@ final class SceneryNode: SKNode {
                 ]))
             }
             nearby.add(plant)
-            x += Double.random(in: isKelpForest ? 90...200 : 170...380, using: &random)
+            x += Double.random(in: thicket != nil ? 90...200 : 170...380, using: &random)
         }
     }
 
@@ -272,9 +320,11 @@ final class SceneryNode: SKNode {
             let water = wave(18, 7)
             water.addLine(to: CGPoint(x: width, y: 60))
             water.addLine(to: CGPoint(x: 0, y: 60))
+            context.saveGState()
             context.addPath(water)
-            context.setFillColor(UIColor(red: 0.55, green: 0.93, blue: 0.92, alpha: 0.35).cgColor)
-            context.fillPath()
+            context.clip()
+            SKTexture.fade(UIColor(red: 0.55, green: 0.93, blue: 0.92, alpha: 0.5), from: 12, to: 60, in: context)
+            context.restoreGState()
             context.setLineCap(.round)
             context.addPath(wave(18, 7))
             context.setStrokeColor(UIColor.white.cgColor)
@@ -320,6 +370,8 @@ final class SceneryNode: SKNode {
             streaks.zPosition = Layer.things - 1
             streaks.advanceSimulationTime(2.4)
             nearby.add(streaks)
+            // A whale shark needs no signposts.
+            guard level.feature(\.escort, at: current.box.center.x) != .whaleShark else { continue }
             for index in 0..<Int(current.box.half.x * 2 / 420) {
                 let ring = SKSpriteNode(art: "lifeRing", height: 210)
                 ring.xScale *= 0.42

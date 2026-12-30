@@ -82,6 +82,13 @@ def noise(seconds, decay, smoothing, seed=1):
     return result
 
 
+def honk(frequency, seconds, drive, attack, release):
+    return [
+        math.tanh(drive * math.sin(TAU * frequency * t)) * min(1, t * attack, (seconds - t) * release)
+        for t in (i / RATE for i in range(int(seconds * RATE)))
+    ]
+
+
 def melody(notes, step, gain=0.6):
     track = silence(step * len(notes) + 0.9)
     for index, name in enumerate(notes):
@@ -162,8 +169,18 @@ SOUNDS = {
     )),
     "rumble": lambda: layered(1.5, (noise(1.4, 1.8, 0.02, 3), 0, 3.0), (sweep(70, 42, 1.4, 1.6, 0.06), 0, 0.7), (noise(0.12, 40, 0.8, 4), 0.55, 0.3), (noise(0.1, 45, 0.8, 5), 0.95, 0.25)),
     "horn": lambda: layered(2.0, *(
-        ([math.tanh(3 * math.sin(TAU * f * i / RATE)) * min(1, i / RATE * 12, (d - i / RATE) * 8) for i in range(int(d * RATE))], at, 0.35)
+        (honk(f, d, 3, 12, 8), at, 0.35)
         for f in (116.5, 146.8) for d, at in ((0.35, 0), (1.2, 0.55))
+    )),
+    "coral": lambda: layered(0.8, (sweep(260, 1200, 0.12, 12), 0, 0.7), (melody(["C6", "E6", "G6"], 0.06, 0.3), 0.09, 1)),
+    "alert": lambda: layered(0.6, *(
+        (honk(f, d, 2, 60, 25), at, 0.35)
+        for f, d, at in ((185, 0.15, 0), (262, 0.32, 0.2))
+    )),
+    # Chain links that clink faster and faster.
+    "anchor": lambda: layered(1.3, *(
+        (sound, 1.15 * (1 - (1 - link / 16) ** 1.7), gain) for link in range(16)
+        for sound, gain in ((sweep(720 + link % 3 * 40, 700, 0.1, 45), 0.5), (sweep(1930 - link % 4 * 60, 1900, 0.08, 55), 0.3), (noise(0.03, 150, 0.9, link), 0.4))
     )),
     "tap": lambda: melody(["G5"], 0.05, 0.5),
     "win": lambda: melody(["C5", "C5", "C5", "G5", None, "E5", "G5", "C6", "E6", None, "C6"], 0.13, 0.55),

@@ -28,7 +28,7 @@ extension Level {
     }
 
     private mutating func addGlowForest() {
-        zones.append(Zone(name: "Leuchtwald", startX: 2_300, isKelpForest: true, darkness: 0.6))
+        zones.append(Zone(name: "Leuchtwald", startX: 2_300, thicket: .kelp, darkness: 0.6))
         addFish(.glowing, from: Vec2(2420, 330), to: Vec2(2720, 330), count: 5)
         addJellyfish(2920, 560)
         add(.shell, 2920, 210)

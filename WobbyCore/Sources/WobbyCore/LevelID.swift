@@ -1,6 +1,6 @@
 /// The levels in the order in which they are played.
 public enum LevelID: String, CaseIterable, Sendable {
-    case wayToTheParty, lanternNight, venice, norway
+    case wayToTheParty, lanternNight, venice, norway, reef
 
     public var level: Level {
         switch self {
@@ -8,6 +8,7 @@ public enum LevelID: String, CaseIterable, Sendable {
         case .lanternNight: .lanternNight
         case .venice: .venice
         case .norway: .norway
+        case .reef: .reef
         }
     }
 
@@ -17,6 +18,7 @@ public enum LevelID: String, CaseIterable, Sendable {
         case .lanternNight: "Die Laternennacht"
         case .venice: "Ciao, Venedig!"
         case .norway: "Hei, Norwegen!"
+        case .reef: "G’day, Great Barrier Reef!"
         }
     }
 
@@ -27,6 +29,7 @@ public enum LevelID: String, CaseIterable, Sendable {
         case .lanternNight: "Das Laternenfest beginnt!"
         case .venice: "Eis für alle!"
         case .norway: "Fest am Fjord!"
+        case .reef: "Das Korallenfest beginnt!"
         }
     }
 
@@ -35,6 +38,7 @@ public enum LevelID: String, CaseIterable, Sendable {
         switch self {
         case .wayToTheParty, .lanternNight: "Knips die Walfänger!"
         case .venice, .norway: "Knips Müllwerfer und Raser!"
+        case .reef: "Knips die Ankerwerfer!"
         }
     }
 
@@ -42,7 +46,7 @@ public enum LevelID: String, CaseIterable, Sendable {
     public var catchSummary: String {
         switch self {
         case .wayToTheParty, .lanternNight: "Walfänger vertrieben"
-        case .venice, .norway: "Übeltäter erwischt"
+        case .venice, .norway, .reef: "Übeltäter erwischt"
         }
     }
 

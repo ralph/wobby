@@ -8,7 +8,7 @@ Stand: 26.12.2026
 swift test --package-path WobbyCore
 ```
 
-61 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide, Spielstand und die Leveldaten.
+69 Tests prüfen Bewegung, Einsammeln, Schaden, Fotos, Umkleide, Spielstand und die Leveldaten.
 Der wichtigste lässt einen Bot jedes Level durchschwimmen. Er schlägt fehl, wenn eines nicht mehr schaffbar ist.
 
 ## 2. Was bereits getestet ist
@@ -24,6 +24,8 @@ Alles im Simulator, nichts auf einem echten Gerät.
 | Venedig von Hand | offen | offen | offen |
 | Norwegen mit Bot bis zum Fest im Dorf | ✅ | ✅ | ✅ |
 | Norwegen von Hand | offen | offen | offen |
+| Great Barrier Reef mit Bot bis zum Korallenfest | ✅ | ✅ | nur ab dem Walhai |
+| Great Barrier Reef von Hand | offen | offen | offen |
 | Levelauswahl, auch mit geschlossenem Nachtlevel | ✅ Touch | nur Anzeige | ✅ mit simulierter Fernbedienung |
 | Umkleide | ✅ | nur Anzeige | ✅ mit simulierter Fernbedienung |
 | „Für Eltern“ | nur Anzeige | nur Anzeige | offen |
@@ -88,6 +90,15 @@ Bitte in dieser Reihenfolge. Die ersten drei Punkte konnte der Simulator nicht b
 - [ ] Findet man alle drei Wollknäuel ohne Hilfe?
 - [ ] Pullover ausziehen, Norwegen noch einmal mit aller Wolle schaffen: Er bleibt aus
 - [ ] Mit Hut, Kette und Armband über dem Pullover: Sitzt alles, bei beiden Robben?
+
+### Great Barrier Reef
+- [ ] Läuft es flüssig, vor allem beim Walhai und beim Fest mit den vielen Kügelchen?
+- [ ] Versteht man ohne Hilfe, dass man die blassen Korallen bunt machen soll?
+- [ ] Sind genug Korallen für die Meerjungfrauenflosse zu schwer oder zu leicht?
+- [ ] Sieht und hört man rechtzeitig, dass der Hammerhai lossaust und der Anker fällt?
+- [ ] Merkt man, dass Riesenmuscheln auf und zu gehen?
+- [ ] Taucherbrille, Haiflosse und Meerjungfrauenflosse zusammen: Sitzt alles, bei beiden Robben?
+- [ ] Levelauswahl auf dem kleinsten iPhone: Sind die Namen auf den fünf Karten lesbar?
 
 ### Alle Geräte
 - [ ] iCloud: Auf zwei Geräten mit demselben Apple Account spielen. Rekorde, Level und Schmuck erscheinen auf beiden
